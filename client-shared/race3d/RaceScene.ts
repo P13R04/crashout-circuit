@@ -7,7 +7,7 @@ import type { ThemeId } from '../../server/protocol/theme.js';
 import type { Team, TrackGeometry } from '../../server/types.js';
 import type { CarPose } from '../raceMap/objects2d.js';
 import { CarModel } from './carModel.js';
-import { COCKPIT_FOG, shotFor, type CameraMode } from './cameras.js';
+import { COCKPIT_FOG, shotFor, type CameraMode, type CameraShot } from './cameras.js';
 import { roadPaint, skyPaint, stipple } from './paint.js';
 import { LOOKS } from './looks.js';
 import { ThemeStage } from './ambience/ThemeStage.js';
@@ -43,6 +43,7 @@ export class RaceScene {
   private samples = 0;
   private elapsed = 0;
   private previousMode: CameraMode | null = null;
+  private previousTeam: Team | null = null;
   private heading = 0;
   private lastStateTrack: TrackGeometry | null = null;
   private lastTrack: TrackGeometry['baseCenterline'] | null = null;
@@ -64,8 +65,8 @@ export class RaceScene {
     this.camera.add(this.nose);
   }
 
-  draw(state: RaceViewState, poses: Record<Team, CarPose>, mode: CameraMode, team: Team, now: number, reduced: boolean): void {
-    if (!state.track || !this.resize()) return;
+  draw(state: RaceViewState, poses: Record<Team, CarPose>, mode: CameraMode | CameraShot, team: Team, now: number, reduced: boolean): boolean {
+    if (!state.track || !this.resize()) return false;
     const delta = this.profile();
     this.updateTrack(state.track, state.trackVersion, state.theme);
     const look = LOOKS[this.theme];
@@ -73,12 +74,7 @@ export class RaceScene {
     this.scene.fog = cockpit ? this.cockpitFog : null;
     this.scene.background = cockpit ? this.sky : this.clearSky;
     this.clearSky.set(look.sky);
-    const pose = poses[team];
-    if (reduced || this.previousMode !== mode) this.heading = pose.angle;
-    const d = pose.angle - this.heading;
-    this.heading += Math.atan2(Math.sin(d), Math.cos(d)) * (mode === 'cockpit' ? .5 : .23);
-    this.previousMode = mode;
-    const shot = shotFor(mode, pose.pos, this.heading, this.bounds);
+    const shot = this.cameraShot(mode, poses[team], team, reduced);
     this.camera.position.set(...shot.eye);
     this.camera.up.set(0, shot.top ? 0 : 1, shot.top ? -1 : 0);
     this.camera.lookAt(...shot.target);
@@ -98,6 +94,21 @@ export class RaceScene {
     const pulse = this.roadMaterials.energy.map;
     if (pulse) pulse.offset.x = reduced || this.slow ? 0 : (now / 1450) % 1;
     this.renderer.render(this.scene, this.camera);
+    return true;
+  }
+
+  /** Les caméras embarquées lissent le cap, la caméra libre fournit sa propre pose. */
+  private cameraShot(mode: CameraMode | CameraShot, pose: CarPose, team: Team, reduced: boolean): CameraShot {
+    if (typeof mode !== 'string') {
+      this.previousMode = null;
+      return mode;
+    }
+    if (reduced || this.previousMode !== mode || this.previousTeam !== team) this.heading = pose.angle;
+    const d = pose.angle - this.heading;
+    this.heading += Math.atan2(Math.sin(d), Math.cos(d)) * (mode === 'cockpit' ? .5 : .23);
+    this.previousMode = mode;
+    this.previousTeam = team;
+    return shotFor(mode, pose.pos, this.heading, this.bounds);
   }
 
   dispose(): void {

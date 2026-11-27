@@ -13,10 +13,10 @@ export class PilotViewport {
   readonly root = document.createElement('section');
   private readonly canvas = document.createElement('canvas');
   private readonly context = this.canvas.getContext('2d')!;
-  private readonly scene = new SceneSlot(() => {
+  private readonly scene = new SceneSlot(reason => {
     this.switchView('map');
     this.view.disabled = true;
-    this.view.textContent = 'Vue 2D · WebGL indisponible';
+    this.view.textContent = reason === 'module' ? 'Vue 2D · Moteur 3D introuvable' : 'Vue 2D · Rendu 3D indisponible';
   });
   private readonly view = actionButton('Vue · Périphérique', () => this.switchView(nextView[this.mode]));
   private mode: PilotView = 'map';

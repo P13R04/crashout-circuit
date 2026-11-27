@@ -1,3 +1,4 @@
+import type { EmoteMsg } from '../server/protocol/emotes.js';
 /**
  * Gère le code de séance, le choix d'un poste et la reconnexion du joueur.
  * Liens : client-shared/net.ts, server/protocol/messages.ts, client-phone/session.ts (façade), client-wiimote/main.ts.
@@ -5,7 +6,7 @@
  * la même couche de séance (code, place, jeton, reconnexion).
  */
 import { connectWs, StateSync, type Connection } from './net.js';
-import { readSession } from './sessionInfo.js';
+import { readSession, spectatorUrl } from './sessionInfo.js';
 import { SEAT_IDS } from './seatLabels.js';
 import type { GameState, JoinRejectedMsg, SeatId, ServerMessage } from '../server/types.js';
 
@@ -27,6 +28,7 @@ export class PhoneSession {
   private conn: Connection | null = null;
   private reservation: Reservation | null = null;
   private generation = 0;
+  onEmote?: (msg: EmoteMsg) => void;
   private confirmed = false;
   readonly sync = new StateSync();
   state: GameState | null = null;
@@ -34,7 +36,7 @@ export class PhoneSession {
   seat: SeatId | null = null;
   room = '';
   online = false;
-  canWatch = false;
+  watchUrl?: string;
   gyroUrl = '';
   pending: 'join' | 'leave' | null = null;
   notice = '';
@@ -53,7 +55,7 @@ export class PhoneSession {
     }
 
     const generation = ++this.generation;
-    this.canWatch = false;
+    this.watchUrl = undefined;
     this.gyroUrl = '';
     this.online = false;
     this.confirmed = false;
@@ -63,7 +65,7 @@ export class PhoneSession {
     try {
       const info = await readSession();
       if (generation !== this.generation) return;
-      this.canWatch = info.spectators === true;
+      this.watchUrl = spectatorUrl(info, location.hostname);
       if (room && info.room !== room && !info.localNetwork) {
         this.notice = REJECTION['unknown-room'];
         this.refresh();
@@ -183,6 +185,9 @@ export class PhoneSession {
   /** Applique les confirmations privées et les états partagés. */
   private onMessage(msg: ServerMessage): void {
     switch (msg.type) {
+      case 'Emote':
+        if (this.confirmed) this.onEmote?.(msg);
+        return;
       case 'State':
         this.state = this.sync.apply(msg.state, msg.t);
         this.stateTime = msg.t;

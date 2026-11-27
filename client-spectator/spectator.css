@@ -1,0 +1,171 @@
+:root {
+  color-scheme: dark;
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: #050a14;
+  --panel: #091322d8;
+  --border: #2c4560;
+  --ink: #e7f4f8;
+  --muted: #93afc0;
+  --cyan: #00e5ff;
+  --rose: #ff4081;
+  --gold: #ffce66;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+[hidden] { display: none !important; }
+
+#spectator-canvas, #spectator-webgl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.hud-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.panel {
+  pointer-events: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px #0008;
+}
+
+/* Bandeau supérieur */
+#top-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  flex-wrap: wrap;
+}
+.scoreboard { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 280px; justify-content: center; }
+.team-card { display: flex; align-items: center; gap: 10px; min-width: 145px; }
+.team-card.rose { flex-direction: row-reverse; text-align: right; }
+.team-tag { font-weight: 800; font-size: 12px; letter-spacing: .06em; }
+.team-card.cyan .team-tag { color: var(--cyan); }
+.team-card.rose .team-tag { color: var(--rose); }
+.team-stats { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+.hp-track { width: 88px; height: 6px; border-radius: 99px; background: #1a293a; overflow: hidden; }
+.hp-fill { height: 100%; width: 100%; transition: width .12s linear; }
+.team-card.cyan .hp-fill { background: var(--cyan); }
+.team-card.rose .hp-fill { background: var(--rose); }
+.match-center { text-align: center; min-width: 105px; }
+#phase-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--gold); }
+#timer-label { font: 700 15px monospace; color: var(--ink); min-height: 18px; }
+
+.top-actions { display: flex; align-items: center; gap: 8px; }
+#conn-pill {
+  font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: #3d2810; color: #ffd18a; border: 1px solid #a87528;
+}
+#conn-pill.online { background: #0f332c; color: #7af2cb; border-color: #2c8f77; }
+
+button, select {
+  font: inherit;
+  color: var(--ink);
+  background: #102033;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 11px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover, select:hover { border-color: var(--cyan); }
+button:disabled { opacity: .42; cursor: default; }
+button.active { background: #14374d; border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
+button[data-cam-team="B"].active { background: #411933; border-color: var(--rose); box-shadow: inset 0 0 0 1px var(--rose); }
+
+/* Barre caméras en bas */
+#camera-bar {
+  grid-row: 3;
+  grid-column: 1;
+  justify-self: center;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 10px;
+}
+.cam-btn { font-size: 13px; font-weight: 600; min-height: 38px; }
+.cam-btn[data-cam-team="A"] { border-color: #00e5ff55; }
+.cam-btn[data-cam-team="B"] { border-color: #ff408155; }
+#cam-hint { font-size: 12px; color: var(--muted); padding: 0 6px; }
+
+/* Chat émotes style Twitch à droite */
+#emote-dock {
+  grid-row: 2 / 4;
+  grid-column: 2;
+  align-self: end;
+  width: 248px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  max-height: min(460px, 68vh);
+}
+#emote-dock.collapsed #emote-body { display: none; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.dock-head strong { font-size: 13px; letter-spacing: .04em; }
+#emote-cooldown { font-size: 11px; color: var(--muted); }
+#emote-toggle { padding: 3px 8px; font-size: 12px; }
+
+#emote-body { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+#emote-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 140px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  background: #040912a8;
+  border: 1px solid #1d3047;
+}
+#emote-feed:empty::before {
+  content: "Aucune émote pour le moment…";
+  color: var(--muted);
+  font-size: 12px;
+  margin: auto;
+}
+.feed-item { display: flex; align-items: center; gap: 7px; font-size: 12px; animation: pop-in .18s ease-out; }
+.feed-emoji { font-size: 18px; line-height: 1; }
+.feed-item[data-team="A"] .feed-target { color: var(--cyan); }
+.feed-item[data-team="B"] .feed-target { color: var(--rose); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+#emote-targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.target-chip { font-size: 11px; padding: 5px 4px; font-weight: 600; }
+.target-chip[data-team="A"].active { background: #0c3b47; border-color: var(--cyan); color: #bdf8ff; }
+.target-chip[data-team="B"].active { background: #46172d; border-color: var(--rose); color: #ffd1e1; }
+
+#emote-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.emote-btn { font-size: 21px; padding: 6px 0; min-height: 42px; display: grid; place-items: center; }
+
+@media (max-width: 820px) {
+  .hud-overlay { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto; }
+  #emote-dock { grid-row: 3; grid-column: 1; width: 100%; max-height: 250px; }
+  #camera-bar { grid-row: 4; grid-column: 1; width: 100%; justify-content: center; }
+  #emote-feed { height: 74px; }
+}
+
+#spectator-canvas { z-index: 1; }
+.hud-overlay { z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) { .feed-item { animation: none; } }

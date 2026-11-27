@@ -17,7 +17,7 @@ export default defineConfig({
         table:  resolve(__dirname, 'client-table/index.html'),
         oz: resolve(__dirname, 'client-oz/index.html'),
         test: resolve(__dirname, 'client-phone/test.html'),
-        spectator: resolve(__dirname, 'client-phone/spectator.html'),
+        spectator: resolve(__dirname, 'client-spectator/index.html'),
         phone: resolve(__dirname, 'client-phone/index.html'),
         wiimote: resolve(__dirname, 'client-wiimote/index.html'),
       },

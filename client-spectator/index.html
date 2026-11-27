@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#050a14" />
+    <title>Crashout Circuit — Spectateur</title>
+    <link rel="stylesheet" href="./spectator.css" />
+  </head>
+  <body>
+    <canvas hidden id="spectator-canvas" aria-label="Vue spectateur Crashout Circuit"></canvas>
+
+    <div class="hud-overlay">
+      <header id="top-bar" class="panel">
+        <div class="scoreboard">
+          <div class="team-card cyan">
+            <div>
+              <div class="team-tag">◆ CYAN</div>
+              <div class="hp-track"><div id="team-a-hp" class="hp-fill"></div></div>
+            </div>
+            <div class="team-stats">
+              <strong id="team-a-lap">Tour 1/3</strong>
+              <span id="team-a-speed">0 px/s</span>
+            </div>
+          </div>
+
+          <div class="match-center">
+            <div id="phase-label">ACCUEIL</div>
+            <div id="timer-label"></div>
+          </div>
+
+          <div class="team-card rose">
+            <div>
+              <div class="team-tag">● ROSE</div>
+              <div class="hp-track"><div id="team-b-hp" class="hp-fill"></div></div>
+            </div>
+            <div class="team-stats">
+              <strong id="team-b-lap">Tour 1/3</strong>
+              <span id="team-b-speed">0 px/s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" id="btn-recenter" hidden>Recentrer</button>
+          <select id="theme-select" aria-label="Ambiance visuelle"></select>
+          <span id="conn-pill" role="status">CONNEXION</span>
+        </div>
+      </header>
+
+      <nav id="camera-bar" class="panel" aria-label="Choix de caméra">
+        <button type="button" class="cam-btn" data-cam-mode="plan">🗺️ Plan</button>
+        <button type="button" class="cam-btn" data-cam-mode="pov" data-cam-team="A">👀 POV Cyan</button>
+        <button type="button" class="cam-btn" data-cam-mode="tps" data-cam-team="A">🏎️ TPS Cyan</button>
+        <button type="button" class="cam-btn" data-cam-mode="pov" data-cam-team="B">👀 POV Rose</button>
+        <button type="button" class="cam-btn" data-cam-mode="tps" data-cam-team="B">🏎️ TPS Rose</button>
+        <button type="button" class="cam-btn" data-cam-mode="free">Libre 3D</button>
+        <button type="button" class="cam-btn active" data-cam-mode="travelling">Travelling</button>
+        <button type="button" class="cam-btn" data-cam-mode="overview">Circuit 3D</button>
+        <span id="cam-hint" role="status"></span>
+      </nav>
+
+      <aside id="emote-dock" class="panel" aria-label="Chat émotes spectateur">
+        <div class="dock-head">
+          <strong>Chat Émotes</strong>
+          <span id="emote-cooldown">3/3 prêtes</span>
+          <button type="button" id="emote-toggle" aria-expanded="true" title="Réduire ou ouvrir le chat">▾</button>
+        </div>
+        <div id="emote-body">
+          <div id="emote-feed" aria-live="polite"></div>
+          <div id="emote-targets" role="group" aria-label="Destinataire de l'émote"></div>
+          <div id="emote-grid" role="group" aria-label="Émotes disponibles"></div>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

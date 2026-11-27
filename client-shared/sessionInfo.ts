@@ -5,11 +5,11 @@ export interface SessionInfo {
   ozUrls: string[];
   secure: boolean;
   spectators?: boolean;
+  spectatorUrls?: string[];
   localNetwork?: boolean;
   secureBaseUrls?: string[];
-  /** Spectateurs connectés et nombre maximal admis. */
+  /** Nombre de spectateurs connectés. */
   viewers?: number;
-  viewerLimit?: number;
 }
 
 /** Renvoie les informations actuelles de la séance. */
@@ -21,4 +21,11 @@ export async function readSession(): Promise<SessionInfo> {
     if (!response.ok) throw new Error('Informations de séance indisponibles');
     return await response.json();
   } finally { clearTimeout(timeout); }
+}
+
+/** Choisit une adresse spectateur sur la même machine quand elle est annoncée. */
+export function spectatorUrl(session: SessionInfo, hostname: string): string | undefined {
+  if (!session.spectators) return undefined;
+  const addresses = session.spectatorUrls ?? [];
+  return addresses.find(address => new URL(address).hostname === hostname) ?? addresses[0];
 }

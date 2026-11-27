@@ -1,3 +1,4 @@
+import type { EmoteTarget, EmoteId } from '../server/protocol/emotes.js';
 /**
  * Regroupe l’état d’affichage local de la table, ses messages de dessin, ses contacts et ses effets
  * temporaires.
@@ -44,7 +45,10 @@ export interface LocalStroke {
 }
 
 /** Regroupe les contacts, les préférences et les aperçus locaux qui ne modifient pas les règles serveur. */
+export interface FloatingEmote { emote: EmoteId; target: EmoteTarget; start: number; dur: number; seed: number }
+
 export interface View {
+  emotes: FloatingEmote[];
   state: GameState | null;
   reducedMotion: boolean;
   /** Explicit desktop alternative; a mouse click must not change a four-player tutorial. */
@@ -123,6 +127,7 @@ export function createView(now: () => number): View {
     theme: 'classic',
     visualTime: 0,
     now,
+    emotes: [],
     effects: [],
     localPads: {},
     localPedals: { A: false, B: false },

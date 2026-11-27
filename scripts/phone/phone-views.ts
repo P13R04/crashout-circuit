@@ -47,7 +47,7 @@ const cockpit = shotFor('cockpit', { x: 100, y: 200 }, 0, bounds);
 assert.deepEqual(cockpit.eye, [104, 19, 200]);
 assert.ok(cockpit.target[0] > cockpit.eye[0]);
 assert.ok(COCKPIT_FOG.near < COCKPIT_FOG.far && COCKPIT_FOG.far <= cockpit.far);
-assert.ok(cockpit.far < shotFor('broadcast', car.pos, 0, bounds).far);
+assert.ok(cockpit.far < shotFor('chase', car.pos, 0, bounds).far);
 const chase = shotFor('chase', car.pos, 0, bounds);
 assert.ok(chase.eye[0] < car.pos.x && chase.eye[1] > cockpit.eye[1]);
 assert.deepEqual(shotFor('overview', car.pos, 0, bounds).target, [960, 0, 540]);

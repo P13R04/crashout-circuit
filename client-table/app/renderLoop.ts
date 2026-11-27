@@ -7,6 +7,7 @@ import { tableAudio } from '../sound/Sound.js';
 import { advanceVisualTime } from '../themes/VisualMotion.js';
 import { LOGICAL_W } from './tableApp.js';
 import type { TableApp } from './tableApp.js';
+import { drawEmotes } from '../renderer/emoteOverlay.js';
 import { drawDebug } from './debugOverlay.js';
 
 /** Démarre la boucle de rendu de la table. */
@@ -44,6 +45,7 @@ export function startRenderLoop(app: TableApp): void {
     ctx.scale(dpr, dpr);
     const renderStart = performance.now();
     renderer.render(view);
+    drawEmotes(ctx, view, now);
     tableAudio.update(view,now);
     renderSamples.push(performance.now() - renderStart);
     if (renderSamples.length > 120) renderSamples.shift();
