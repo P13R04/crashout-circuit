@@ -74,4 +74,4 @@ for (const track of [state.track, eight]) {
 }
 road.dispose();
 material.dispose();
-console.log('✓ Piste 3D : croisement ouvert, maillage réutilisé, cinq ambiances et décors hors chaussée');
+console.log('✓ Piste 3D : croisement ouvert, maillage réutilisé, six ambiances et décors hors chaussée');

@@ -1,5 +1,5 @@
 /**
- * Vérifie les géométries et les rendus des cinq thèmes avec un contexte Canvas de contrôle, sans modifier
+ * Vérifie les géométries et les rendus des six thèmes avec un contexte Canvas de contrôle, sans modifier
  * l’état de jeu.
  * Liens : server/rules/GameRules.ts, server/modes/Tutorial.ts, server/track/MapGenerator.ts, server/geometry.ts,
  * client-table/themes/scrap/IndustrialMotion.ts et les utilitaires importés ci-dessous.
@@ -130,7 +130,7 @@ const calls = new Map<string, number>();
 let recordedText: string[] | null = null;
 /** Refuse toute coordonnée ou valeur de rendu qui n’est pas un nombre fini. */
 function finite(args: unknown[]): void { for (const x of args) if (typeof x === 'number') assert.ok(Number.isFinite(x)); }
-/** Vérifie les géométries et les rendus des cinq thèmes avec un contexte Canvas de contrôle, sans modifier l’état de jeu. */
+/** Vérifie les géométries et les rendus des six thèmes avec un contexte Canvas de contrôle, sans modifier l’état de jeu. */
 class TestPath {
   /** Contrôle les coordonnées du début de trait envoyé au canvas simulé. */
   moveTo(...a: number[]): void { finite(a); }
@@ -169,7 +169,7 @@ test('industrial machinery and vapour reuse their raster parts through motion an
   for (let frame = 0; frame < 120; frame++) backdrop.draw(ctx, frame * 131, frame > 80, frame > 100);
   assert.equal(calls.get('canvasAllocations'), prepared, 'no new canvases in ongoing animation');
 });
-for(const id of ['toy','classic','mayhem'] as const)/* Vérifie le réemploi des textures de décor pour chaque nouveau thème et en animations réduites. */ test(`${id}: scenery reuses its sprites through long animations and reduced motion`,()=>{
+for(const id of ['toy','classic','mayhem','retro'] as const)/* Vérifie le réemploi des textures de décor pour chaque nouveau thème et en animations réduites. */ test(`${id}: scenery reuses its sprites through long animations and reduced motion`,()=>{
   const world=new ThemeWorld(id),ctx=canvas().getContext('2d')!;
   world.draw(ctx,0,false,false);const allocated=calls.get('canvasAllocations');
   for(let i=0;i<160;i++)world.draw(ctx,i*1271,i>120,i>140);
@@ -185,7 +185,7 @@ test('grandstands surround the drawing on both long sides and leave road and con
   assert.equal(sceneryKey(copy),key,'a temporary pull does not make the venue slide around');
   copy.baseCenterline[0].x+=50;assert.notEqual(sceneryKey(copy),key,'a different circuit rebuilds the venue');
 });
-for(const id of ['toy','classic','mayhem'] as const)/* Vérifie la conservation du décor entre les snapshots et les déformations temporaires de la piste. */ test(`${id}: populated venue stays cached across snapshots and temporary pulls`,()=>{
+for(const id of ['toy','classic','mayhem','retro'] as const)/* Vérifie la conservation du décor entre les snapshots et les déformations temporaires de la piste. */ test(`${id}: populated venue stays cached across snapshots and temporary pulls`,()=>{
   const world=new ThemeWorld(id),ctx=canvas().getContext('2d')!,track=generatePreset();world.draw(ctx,0,false,false,track);
   const allocated=calls.get('canvasAllocations');
   for(let i=0;i<80;i++){const copy=structuredClone(track);copy.centerline[3].x+=i;world.draw(ctx,i*313,false,false,copy);}
@@ -271,7 +271,7 @@ function scene() {
   const surface = canvas(), renderer = new Renderer(surface.getContext('2d')!);
   return { view, state, renderer, surface };
 }
-/** Vérifie toutes les poses animées du tutoriel dans les cinq thèmes sans état opérateur visible. */
+/** Vérifie toutes les poses animées du tutoriel dans les six thèmes sans état opérateur visible. */
 test('four-player lessons render every animated pose in each theme without operator text or state changes', () => {
   const {view,state,renderer}=scene();state.phase='RACE';state.mapMode='table';
   const steps=tutorialSteps('table');
@@ -357,7 +357,7 @@ test('boost deployment and expiry remain finite and immutable across all themes 
   }
   assert.equal(renderer.stats.trackBuilds,THEMES.length,'object animation never rebuilds a theme deck');
 });
-/** Vérifie les postes compacts et la réparation dans les cinq thèmes sans changement de physique. */
+/** Vérifie les postes compacts et la réparation dans les six thèmes sans changement de physique. */
 test('automatic-pilot HUD and repair feedback render in all themes without changing physics', () => {
   const {view,state,renderer}=scene();state.sessionMode='tangibles-test';
   state.cars.A.disabled=true;state.cars.A.hp=0;

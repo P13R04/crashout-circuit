@@ -94,7 +94,10 @@ export class HUD {
         ctx.strokeStyle = '#9aafaf'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 1.5, y - 1); ctx.lineTo(x + 1.5, y + 1); ctx.stroke();
       }
     }
-    if(theme==='toy'){
+    if(theme==='retro'){
+      // Petit damier de course, à la place des détails propres aux autres ambiances.
+      for(let i=0;i<12;i++){ctx.fillStyle=(i+(i>5?1:0))%2?'#1b1820':'#fffdf2';ctx.fillRect(PANEL_W/2-62+(i%6)*6,-PANEL_H/2+6+(i>5?5:0),6,5);}
+    }else if(theme==='toy'){
       // Plastic lip and recessed screw heads, kept away from touch targets.
       ctx.strokeStyle='#e4ffed55';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-PANEL_W/2+25,-PANEL_H/2+6);ctx.lineTo(PANEL_W/2-25,-PANEL_H/2+6);ctx.stroke();
       for(const x of [-PANEL_W/2+12,PANEL_W/2-12]){ctx.fillStyle=look.button;ctx.beginPath();ctx.arc(x,0,4,0,Math.PI*2);ctx.fill();}

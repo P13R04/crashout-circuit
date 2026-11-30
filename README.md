@@ -123,7 +123,7 @@ Après validation des deux tracés, le revêtement se révèle en **1,8 s**. Une
 
 Le serveur tire la position parmi les portions les moins courbées, en évitant les croisements pour la ligne et les voitures. Il recale ensemble les voitures, les checkpoints et les objets ramassables. La présentation partage une horloge commune : une reconnexion reprend au bon moment et ne refait pas le tirage. Un appui anticipé sur le départ est ignoré. Les circuits prédéfinis du tutoriel et du test tangibles restent immédiats.
 
-Les cinq thèmes gardent leurs matériaux et leurs bordures ; le cache du revêtement est réutilisé pendant toute l’animation. Le réglage de réduction des animations remplace le parcours rapide par un fondu et une ligne fixe. Pour tester : **COURSE → tracer les deux moitiés → icône de circuit**, observer la révélation et le ralentissement, puis démarrer une course avec **▶**.
+Les six thèmes gardent leurs matériaux et leurs bordures ; le cache du revêtement est réutilisé pendant toute l’animation. Le réglage de réduction des animations remplace le parcours rapide par un fondu et une ligne fixe. Pour tester : **COURSE → tracer les deux moitiés → icône de circuit**, observer la révélation et le ralentissement, puis démarrer une course avec **▶**.
 
 ## Priorité des gestes et reprise après réparation
 
@@ -263,7 +263,7 @@ Les tests couvrent génération, conduite, collisions neutres, réparation, arme
 
 ## Structure
 
-L’audit graphique, les trois directions proposées et la liste de sons à chercher sont dans [docs/direction-artistique.md](docs/direction-artistique.md). En préparation, avec `CRASHOUT_DEV_TOOLS=1`, cinq thèmes sont disponibles dans **Paramètres → Ambiance** : **Néon**, **Ferraille**, **Circuit miniature**, **Grand Prix** et **Castagne**. Chaque ambiance possède son décor animé, sa piste, sa voiture et ses commandes ; le cyan et le rose identifient toujours les équipes. **La version de séance affiche Ferraille et cache le choix de thème.** En préparation, le choix est mémorisé localement et peut changer pendant la partie. Voir [les thèmes et leur parcours de vérification](docs/themes.md) et [les détails du rendu néon](docs/rendu-neon.md). L’[audit des textes et de l’orientation](docs/lisibilite.md) documente les choix de lisibilité des issues #26 et #35.
+L’audit graphique, les trois directions proposées et la liste de sons à chercher sont dans [docs/direction-artistique.md](docs/direction-artistique.md). En préparation, avec `CRASHOUT_DEV_TOOLS=1`, six thèmes sont disponibles dans **Paramètres → Ambiance** : **Néon**, **Ferraille**, **Circuit miniature**, **Grand Prix** et **Castagne**. Chaque ambiance possède son décor animé, sa piste, sa voiture et ses commandes ; le cyan et le rose identifient toujours les équipes. **La version de séance affiche Ferraille et cache le choix de thème.** En préparation, le choix est mémorisé localement et peut changer pendant la partie. Voir [les thèmes et leur parcours de vérification](docs/themes.md) et [les détails du rendu néon](docs/rendu-neon.md). L’[audit des textes et de l’orientation](docs/lisibilite.md) documente les choix de lisibilité des issues #26 et #35.
 
 ```text
 server/          état autoritaire, règles, physique, génération, tutoriel, WebSocket

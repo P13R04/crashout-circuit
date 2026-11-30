@@ -1,5 +1,5 @@
 /**
- * Dessine les ramassables, les zones d’accélération, les murs, les piliers et les arcs dans les cinq thèmes.
+ * Dessine les ramassables, les zones d’accélération, les murs, les piliers et les arcs dans les six thèmes.
  * Liens : server/types.ts, server/track/boostGeometry.ts, client-table/themes/themes.ts, client-table/ui/HUD.ts,
  * client-table/view.ts et les utilitaires importés ci-dessous.
  * Référencé par client-table/renderer/Renderer.ts.
@@ -20,7 +20,7 @@ function ownerAlpha(state: GameState, team: Team | null, p: Vec2): number {
   const own = state.cars[team].pos;
   return Math.hypot(own.x - p.x, own.y - p.y) < 90 ? .35 : 1;
 }
-/** Dessine les ramassables, les zones d’accélération, les murs, les piliers et les arcs dans les cinq thèmes. */
+/** Dessine les ramassables, les zones d’accélération, les murs, les piliers et les arcs dans les six thèmes. */
 export class NeonObjects {
   private pickupLife=new Map<number,{available:boolean;born:number}>();
   /** Oublie les apparitions des bonus lors du retour aux écrans de création. */

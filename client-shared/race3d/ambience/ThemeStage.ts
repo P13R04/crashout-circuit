@@ -5,6 +5,7 @@ import type { TrackGeometry } from '../../../server/types.js';
 import { clearance, venuePlots, type Plot } from '../venue/layout.js';
 import { Atmosphere, matrixVoid } from './atmosphere.js';
 import { mayhemProp, scrapProp, toyProp, type Prop } from './props.js';
+import { retroHorizon, retroProp } from '../retro/retroScenery.js';
 
 export class ThemeStage {
   readonly root = new Group();
@@ -21,8 +22,10 @@ export class ThemeStage {
       this.root.add(this.matrix);
       return;
     }
-    const plots = venuePlots(track).filter(location => location.kind !== 'small').slice(0, 7);
-    const factory = theme === 'scrap' ? scrapProp : theme === 'toy' ? toyProp : mayhemProp;
+    const retro = theme === 'retro';
+    if (retro) this.root.add(retroHorizon());
+    const plots = venuePlots(track).filter(location => location.kind !== 'small').slice(0, retro ? 14 : 7);
+    const factory = theme === 'scrap' ? scrapProp : theme === 'toy' ? toyProp : retro ? retroProp : mayhemProp;
     this.actors = plots.map((plot, index) => {
       const prop = factory(plot.kind, index);
       prop.root.position.set(plot.x, theme === 'scrap' ? -12 : theme === 'toy' ? -6 : 0, plot.y);
