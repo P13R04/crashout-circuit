@@ -3,6 +3,7 @@ import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLamb
   OctahedronGeometry, RingGeometry, SphereGeometry } from 'three';
 import type { RaceViewState } from '../../server/protocol/raceView.js';
 import { boostFrame } from '../../server/track/boostGeometry.js';
+import { mysteryMaterials } from './retro/retroItemBoxes.js';
 
 class Pool<T extends Group | Mesh> {
   private readonly items: T[] = [];
@@ -41,12 +42,14 @@ export class RaceObjects {
   private readonly tokenShape = new OctahedronGeometry(11);
   private readonly token = this.pool(() => new Mesh(this.tokenShape, this.yellow));
   private readonly boost = this.pool(() => new Mesh(this.box, this.yellow));
+  private readonly mystery = this.pool(() => new Mesh(this.box, this.yellow));
+  private mysteryPaints: ReturnType<typeof mysteryMaterials> | null = null;
   private readonly arc = this.pool(() => new Mesh(this.box, this.violet));
   private readonly ringShape = new RingGeometry(.88, 1, 32).rotateX(-Math.PI / 2);
   private readonly ring = this.pool(() => new Mesh(this.ringShape, this.impact));
   private readonly stoneShape = new SphereGeometry(7, 8, 5);
   private readonly stone = this.pool(() => new Mesh(this.stoneShape, this.orange));
-  private readonly pools = [this.wall, this.column, this.token, this.boost, this.arc, this.ring, this.stone];
+  private readonly pools = [this.wall, this.column, this.token, this.boost, this.arc, this.ring, this.stone, this.mystery];
 
   update(state: RaceViewState, now: number, reduced: boolean): void {
     for (const pool of this.pools) pool.begin();
@@ -87,10 +90,15 @@ export class RaceObjects {
   }
 
   private drawBonuses(state: RaceViewState, now: number, reduced: boolean): void {
+    const retro = state.theme === 'retro';
+    if (retro) this.mysteryPaints ??= mysteryMaterials();
     for (const p of state.pickups) {
       if (p.respawnAt > now) continue;
-      const m = this.token.take();
-      m.material = p.kind === 'boost' ? this.yellow : this.violet;
+      const m = retro ? this.mystery.take() : this.token.take();
+      if (retro) {
+        m.material = this.mysteryPaints![p.kind === 'boost' ? 'boost' : 'other'];
+        m.scale.setScalar(18);
+      } else m.material = p.kind === 'boost' ? this.yellow : this.violet;
       m.rotation.y = reduced ? 0 : now * .002;
       m.position.set(p.pos.x, 14 + (reduced ? 0 : 3 * Math.sin(now * .003 + p.id)), p.pos.y);
     }

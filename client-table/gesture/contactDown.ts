@@ -12,6 +12,7 @@ import { inTutorialCard, tutorialButtonAt, tutorialIdentifying } from '../ui/Tut
 import { tangibleTouchPose, TANGIBLE_CONTACT_GRACE_MS } from '../../server/tangibles/tangibleTouch.js';
 import { tangibleDefinition } from '../../server/tangibles/tangibles.js';
 import { setupHit } from '../setup/setupLayout.js';
+import { otherThemeId } from '../../server/protocol/theme.js';
 import { remotePilot } from '../ui/remotePilot.js';
 import { wiimoteConnected } from '../wiimote/wiimoteView.js';
 import { seatsWaiting } from '../../server/rules/session/seatSetup.js';
@@ -69,6 +70,7 @@ export function onDown(recognizer: GestureRecognizer, e: PointerEvent): void {
     if (target?.kind === 'device') recognizer.send({ type: 'SetSeatDevice', seat: target.seat, device: target.device });
     else if (target?.kind === 'start' && !seatsWaiting(state).length) recognizer.send({ type: 'ConfirmSetup' });
     else if (target?.kind === 'back') recognizer.send({ type: 'Reset' });
+    else if (target?.kind === 'randomTheme') recognizer.send({ type: 'SetTheme', theme: otherThemeId(state.theme) });
     return;
   }
 

@@ -1,5 +1,5 @@
 /**
- * Compose les sols, les décors et le brouillard des thèmes Miniature, Grand Prix et Castagne.
+ * Compose les sols, les décors et le brouillard des thèmes Miniature, Grand Prix, Castagne et Rétro 64.
  * Liens : server/types.ts, client-table/themes/themes.ts, client-table/themes/neon/neon.ts, client-table/themes/SceneryLayout.ts,
  * client-table/themes/circuit/CircuitMaterials.ts et les utilitaires importés ci-dessous.
  * Référencé par client-table/renderer/Renderer.ts, scripts/rendering/visuals.ts.
@@ -12,20 +12,22 @@ import { materialWash } from './circuit/CircuitMaterials.js';
 import { F1Venue } from './circuit/F1Venue.js';
 import { ToyWorkshop } from './circuit/ToyWorkshop.js';
 import { MayhemFestival } from './circuit/MayhemFestival.js';
+import { RetroVenue } from './retro/RetroVenue.js';
+import { paintRetroFloor } from './retro/RetroFloor.js';
 /** Désigne le contexte Canvas 2D partagé par les fonctions de dessin du module. */
 type Ctx=CanvasRenderingContext2D;
 
-/** Compose les sols, les décors et le brouillard des thèmes Miniature, Grand Prix et Castagne. */
+/** Compose les sols, les décors et le brouillard des thèmes Miniature, Grand Prix, Castagne et Rétro 64. */
 export class ThemeWorld {
   private floor:HTMLCanvasElement|null=null;
   private scene:HTMLCanvasElement|null=null;
   private fog:HTMLCanvasElement|null=null;
   private key:string|null=null;
-  private venue:F1Venue|ToyWorkshop|MayhemFestival;
+  private venue:F1Venue|ToyWorkshop|MayhemFestival|RetroVenue;
   builds=0;
-  /** Choisit le décor Miniature, Grand Prix ou Castagne associé au thème. */
+  /** Choisit le décor Miniature, Grand Prix, Castagne ou Rétro 64 associé au thème. */
   constructor(private theme:CircuitTheme){
-    this.venue=theme==='classic'?new F1Venue():theme==='toy'?new ToyWorkshop():new MayhemFestival();
+    this.venue=theme==='retro'?new RetroVenue():theme==='classic'?new F1Venue():theme==='toy'?new ToyWorkshop():new MayhemFestival();
   }
   /** Compose les couches de décor du thème en conservant les éléments statiques entre les images. */
   draw(ctx:Ctx,time:number,reduced:boolean,mapping:boolean,track:TrackGeometry|null=null,presentation?:SceneryPresentation,venueOpacity=1):void {
@@ -37,6 +39,8 @@ export class ThemeWorld {
     }
     const t=reduced?0:time;
     ctx.drawImage(this.floor!,0,0,1920,1080);
+    // Un panneau nocturne garde les titres de l’accueil lisibles sur la pelouse claire.
+    if(this.theme==='retro'&&mode==='lobby')for(const r of sceneryReservations(mode)){ctx.fillStyle='#0e2260c4';ctx.beginPath();ctx.roundRect(r.x,r.y,r.w,r.h+54,34);ctx.fill();}
     ctx.save();
     for(const r of sceneryReservations(mode)){
       ctx.beginPath();ctx.rect(0,0,1920,1080);ctx.rect(r.x,r.y,r.w,r.h);ctx.clip('evenodd');
@@ -65,6 +69,8 @@ export class ThemeWorld {
   private prepareFloor():void {
     this.floor=document.createElement('canvas');this.floor.width=1440;this.floor.height=810;
     const c=this.floor.getContext('2d')!;c.scale(.75,.75);
+    // La pelouse Rétro 64 n’utilise ni dégradé ni nappe de brouillard.
+    if(this.theme==='retro'){paintRetroFloor(c);return;}
     const toy=this.theme==='toy',classic=this.theme==='classic';
     const base=c.createLinearGradient(0,0,1700,1080);
     base.addColorStop(0,toy?'#356a70':classic?'#435d43':'#564b32');

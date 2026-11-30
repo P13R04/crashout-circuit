@@ -1,6 +1,6 @@
 /**
- * Dessine la chaussée, les bordures et la ligne de départ des trois thèmes Miniature, Grand Prix et
- * Castagne.
+ * Dessine la chaussée, les bordures et la ligne de départ des thèmes Miniature, Grand Prix,
+ * Castagne et Rétro 64.
  * Liens : server/types.ts, client-shared/trackVisibility.ts, client-table/themes/neon/neon.ts, client-table/themes/RaceGrid.ts,
  * client-table/themes/circuit/CircuitMaterials.ts et les utilitaires importés ci-dessous.
  * Référencé par client-table/renderer/Renderer.ts.
@@ -10,11 +10,12 @@ import { visibleTrackEdges } from '../../../client-shared/trackVisibility.js';
 import { noise } from '../neon/neon.js';
 import { racingGrid } from '../RaceGrid.js';
 import { materialWash } from './CircuitMaterials.js';
+import { paintRetroRoad, paintRetroFinish } from '../retro/RetroRoad.js';
 import type { CircuitTheme } from '../themes.js';
 
 /** Désigne le contexte Canvas 2D partagé par les fonctions de dessin du module. */
 type Ctx = CanvasRenderingContext2D;
-/** Dessine la chaussée, les bordures et la ligne de départ des trois thèmes Miniature, Grand Prix et Castagne. */
+/** Dessine la chaussée, les bordures et la ligne de départ des thèmes Miniature, Grand Prix, Castagne et Rétro 64. */
 export class CircuitTrack {
   private layer: HTMLCanvasElement | null = null;
   private surface: HTMLCanvasElement | null = null;
@@ -69,6 +70,13 @@ export class CircuitTrack {
 
   /** Compose le revêtement, les bordures et les détails adaptés au thème de circuit. */
   private paint(ctx: Ctx, track: TrackGeometry, visibility:boolean[][], finishVisible: boolean): void {
+    if(this.theme==='retro'){
+      const mask=this.surface!.getContext('2d')!;mask.scale(this.surface!.width/1920,this.surface!.height/1080);
+      /** Réutilise la bande de chaussée commune pour la peinture Rétro 64. */
+      paintRetroRoad(ctx,mask,track,this.edges,(target,color,extra)=>this.band(target,track,color,extra));
+      if(finishVisible)this.finish(ctx,track);
+      return;
+    }
     const toy=this.theme==='toy',mud=this.theme==='mayhem';
     ctx.save();ctx.translate(2,toy?12:5);this.band(ctx,track,'#06101266',toy?22:26);ctx.restore();
     if(toy){
@@ -180,6 +188,7 @@ export class CircuitTrack {
     let nearest = 0;
     /** Retrouve le point de chaussée le plus proche de la ligne de départ. */
     track.centerline.forEach((p, i) => { if (Math.hypot(p.x - sl.pos.x, p.y - sl.pos.y) < Math.hypot(track.centerline[nearest].x - sl.pos.x, track.centerline[nearest].y - sl.pos.y)) nearest = i; });
+    if (this.theme === 'retro') { paintRetroFinish(ctx, Math.atan2(sl.normal.y, sl.normal.x), sl.pos.x, sl.pos.y, track.widths[nearest] / 2); return; }
     const half = track.widths[nearest] / 2, n = Math.max(2, Math.ceil(half * 2 / 10)), size = half * 2 / n;
     ctx.save(); ctx.translate(sl.pos.x, sl.pos.y); ctx.rotate(Math.atan2(sl.normal.y, sl.normal.x));
     ctx.fillStyle = '#171f23'; ctx.fillRect(-half, -12, half * 2, 24);

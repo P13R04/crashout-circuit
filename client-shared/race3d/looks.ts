@@ -17,4 +17,6 @@ export const LOOKS: Record<ThemeId, RaceLook> = {
     curb: 0xe2613a, white: 0xffd359, accent: 0xef9749, structure: 0x226575, light: 0xffe3b5, bands: true },
   mayhem: { sky: 0xab8c72, fog: 0xa58d72, ground: 0x584c36, road: 0x615040, verge: 0x6b4f36,
     curb: 0xa16b50, white: 0xd6af6a, accent: 0xbf6a49, structure: 0x6f5745, light: 0xffc484 },
+  retro: { sky: 0x6cc4ff, fog: 0xc4e8ff, ground: 0x46a83c, road: 0x7b7d8a, verge: 0xd9a858,
+    curb: 0xe8262b, white: 0xfff8ea, accent: 0xffd23c, structure: 0xb5653a, light: 0xfff3d0, bands: true },
 };

@@ -24,6 +24,8 @@ export const SEAT_CARDS: Record<SeatId, Card> = {
 /** Boutons communs au centre de la table, lisibles des deux grands côtés. */
 export const SETUP_START = { x: LOGICAL_W / 2 - 260, y: 490, w: 520, h: 100 };
 export const SETUP_BACK = { x: LOGICAL_W / 2 - 150, y: 800, w: 300, h: 70 };
+/** Tirage d’une ambiance au hasard, entre le départ et le retour, sous la liste des joueurs attendus. */
+export const SETUP_RANDOM_THEME = { x: LOGICAL_W / 2 - 220, y: 668, w: 440, h: 92 };
 /** Cadre du QR code des spectateurs. */
 export const SETUP_SPECTATORS = { x: LOGICAL_W / 2 - 190, y: 160, w: 380, h: 270 };
 
@@ -60,12 +62,14 @@ export type SetupHit =
   | { kind: 'device'; seat: SeatId; device: SeatDevice }
   | { kind: 'connect'; seat: SeatId }
   | { kind: 'start' }
+  | { kind: 'randomTheme' }
   | { kind: 'back' };
 
 /** Retrouve la commande située sous un contact de la table, ou `null` s'il tombe à côté ; `connectable` : postes dont la manette Wii manque. */
 export function setupHit(p: Vec2, connectable: readonly SeatId[] = []): SetupHit | null {
   if (inRect(SETUP_START, p)) return { kind: 'start' };
   if (inRect(SETUP_BACK, p)) return { kind: 'back' };
+  if (inRect(SETUP_RANDOM_THEME, p)) return { kind: 'randomTheme' };
   for (const seat of Object.keys(SEAT_CARDS) as SeatId[]) {
     const local = toCardLocal(seat, p);
     if (connectable.includes(seat) && inRect(WIIMOTE_BUTTON, local)) return { kind: 'connect', seat };

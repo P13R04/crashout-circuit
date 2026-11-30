@@ -1,6 +1,7 @@
 /** Dessine des textures de matière et de bordure préparées une fois par thème. */
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import type { ThemeId } from '../../../server/protocol/theme.js';
+import { retroAsphalt, retroLawn } from '../retro/retroSurfaces.js';
 
 function texture(paint: (ctx: CanvasRenderingContext2D) => void): CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -96,6 +97,7 @@ export function roadSurface(theme: ThemeId): CanvasTexture | undefined {
     case 'toy': return texture(toy);
     case 'mayhem': return texture(mud);
     case 'neon': return texture(neon);
+    case 'retro': return retroAsphalt();
   }
 }
 
@@ -114,6 +116,7 @@ export function edgePulse(theme: ThemeId): CanvasTexture | undefined {
 }
 
 export function terrainSurface(theme: ThemeId): CanvasTexture | undefined {
+  if (theme === 'retro') return retroLawn();
   if (theme === 'toy') return texture(ctx => {
     base(ctx, '#246c70');
     ctx.fillStyle = '#66aeab51';

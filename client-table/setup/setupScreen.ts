@@ -13,7 +13,8 @@ import { glow } from '../themes/neon/neon.js';
 import { themeLook, type ThemeId } from '../themes/themes.js';
 import type { Ctx } from '../renderer/rendererTypes.js';
 import { drawSeatCard, type Look } from './seatCard.js';
-import { SETUP_BACK, SETUP_SPECTATORS, SETUP_START } from './setupLayout.js';
+import { SETUP_BACK, SETUP_RANDOM_THEME, SETUP_SPECTATORS, SETUP_START } from './setupLayout.js';
+import { THEMES } from '../../server/protocol/theme.js';
 import type { SetupLinks } from './setupLinks.js';
 
 /** Dessine les quatre fiches de poste puis les commandes communes du centre. */
@@ -24,6 +25,7 @@ export function drawSetup(ctx: Ctx, state: GameState, links: SetupLinks | null, 
   drawTitle(ctx, look);
   drawSpectators(ctx, links, look);
   drawStart(ctx, state, look);
+  drawRandomTheme(ctx, theme, look);
   drawBack(ctx, look);
   ctx.restore();
 }
@@ -116,6 +118,47 @@ function drawStart(ctx: Ctx, state: GameState, look: Look): void {
 /** Nomme un poste attendu, par exemple « Pilote Cyan ». */
 function seatName(seat: SeatId): string {
   return `${roleLabel(seat)} ${TEAM_LABEL[playerTeam(seat)]}`;
+}
+
+/** Dessine un dé à cinq points, repère du tirage au sort. */
+function drawDie(ctx: Ctx, x: number, y: number, look: Look): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-.2);
+  ctx.fillStyle = look.accent;
+  ctx.beginPath();
+  ctx.roundRect(-22, -22, 44, 44, 9);
+  ctx.fill();
+  ctx.fillStyle = look.bottom;
+  for (const [dx, dy] of [[-11, -11], [11, -11], [0, 0], [-11, 11], [11, 11]]) {
+    ctx.beginPath();
+    ctx.arc(dx, dy, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Propose de tirer une ambiance au hasard et nomme celle qui est affichée, des deux côtés de la table. */
+function drawRandomTheme(ctx: Ctx, theme: ThemeId, look: Look): void {
+  const b = SETUP_RANDOM_THEME, center = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  ctx.fillStyle = look.button + 'ee';
+  ctx.strokeStyle = look.accent;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(b.x, b.y, b.w, b.h, Math.min(22, look.radius + 4));
+  ctx.fill();
+  ctx.stroke();
+  drawDie(ctx, b.x + 52, center.y, look);
+  const name = THEMES.find(entry => entry.id === theme)?.name ?? '';
+  ctx.textAlign = 'center';
+  bothSides(ctx, center, () => {
+    ctx.fillStyle = look.ink;
+    ctx.font = '800 21px system-ui';
+    ctx.fillText('THÈME ALÉATOIRE', 32, 20, 310);
+    ctx.fillStyle = look.accent;
+    ctx.font = '600 16px system-ui';
+    ctx.fillText(name, 32, 39, 310);
+  });
 }
 
 /** Dessine le retour à l'accueil, plus discret que le départ. */

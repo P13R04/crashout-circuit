@@ -5,6 +5,7 @@ import type { TrackGeometry } from '../../../server/types.js';
 import { clearance, venuePlots, type Plot } from '../venue/layout.js';
 import { Atmosphere, matrixVoid } from './atmosphere.js';
 import { mayhemProp, scrapProp, toyProp, type Prop } from './props.js';
+import { retroHorizon, retroProp, retroReferee } from '../retro/retroScenery.js';
 
 export class ThemeStage {
   readonly root = new Group();
@@ -21,8 +22,10 @@ export class ThemeStage {
       this.root.add(this.matrix);
       return;
     }
-    const plots = venuePlots(track).filter(location => location.kind !== 'small').slice(0, 7);
-    const factory = theme === 'scrap' ? scrapProp : theme === 'toy' ? toyProp : mayhemProp;
+    const retro = theme === 'retro';
+    if (retro) this.root.add(retroHorizon());
+    const plots = venuePlots(track).filter(location => location.kind !== 'small').slice(0, retro ? 14 : 7);
+    const factory = theme === 'scrap' ? scrapProp : theme === 'toy' ? toyProp : retro ? retroProp : mayhemProp;
     this.actors = plots.map((plot, index) => {
       const prop = factory(plot.kind, index);
       prop.root.position.set(plot.x, theme === 'scrap' ? -12 : theme === 'toy' ? -6 : 0, plot.y);
@@ -30,6 +33,11 @@ export class ThemeStage {
       this.root.add(prop.root);
       return { plot, prop };
     });
+    if (retro) {
+      const starter = retroReferee(track);
+      this.root.add(starter.prop.root);
+      this.actors.push(starter);
+    }
     if (theme === 'scrap' || theme === 'mayhem') {
       this.particles = new Atmosphere(theme, plots.slice(0, 4));
       this.root.add(this.particles.root);
@@ -59,7 +67,9 @@ export class ThemeStage {
     const shapes = new Set<BufferGeometry>(), paints = new Set<Material>(), textures = new Set<Texture>();
     this.root.traverse(node => {
       if ('geometry' in node) shapes.add(node.geometry as BufferGeometry);
-      if ('material' in node) paints.add(node.material as Material);
+      // Un volume peut porter un matériau par face ; une animation peut aussi garder des images en réserve.
+      if ('material' in node) for (const paint of [node.material as Material | Material[]].flat()) paints.add(paint);
+      for (const spare of (node.userData.spareMaps ?? []) as Texture[]) textures.add(spare);
     });
     for (const shape of shapes) shape.dispose();
     for (const paint of paints) {
