@@ -16,6 +16,7 @@ export interface Contact {
   sx: number; sy: number;
   zone: Zone;
   consumed: boolean;
+  touch?: boolean;
   padKey?: string;
   /** Équipe dont la manette Wii s'ouvre quand ce contact se lève (écran de préparation). */
   connectTeam?: Team;

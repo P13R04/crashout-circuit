@@ -6,6 +6,7 @@ import { TEAM_LABEL, playerTeam, roleLabel, SEAT_IDS } from '../client-shared/se
 import type { Phase, Seat, SeatId, Team } from '../server/types.js';
 import { CopilotScreen } from './copilot/CopilotScreen.js';
 import { requestVibration } from './copilot/pickupVibration.js';
+import { RepairAlert } from './copilot/RepairAlert.js';
 import { PilotScreen } from './pilot/PilotScreen.js';
 import { actionButton as button } from './ui/press.js';
 import { EmoteToastFeed } from './ui/emoteToast.js';
@@ -37,6 +38,9 @@ const testVibration = button('Tester la vibration', () => {
   renderVibrationTest();
 }, 'copilot-vibration');
 screen.before(testVibration, vibrationStatus);
+const repairAlert = new RepairAlert(session);
+session.onFeedback = msg => repairAlert.onFeedback(msg);
+screen.before(repairAlert.root);
 const WAITING: Record<Phase, string> = {
   SETUP: 'Votre poste est réservé. Attendez le départ sur la table.',
   LOBBY: 'En attente du départ sur la table.',
@@ -144,6 +148,7 @@ function render(): void {
   if (notice.textContent !== session.notice) notice.textContent = session.notice;
   const { state, seat, room, online, pending } = session;
   renderVibrationTest();
+  repairAlert.update();
   if (seat && state && (seat.endsWith('-pilot') || ['RACE', 'PAUSED'].includes(state.phase))) {
     if (!playerScreen || activeSeat !== seat) {
       playerScreen?.close();

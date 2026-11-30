@@ -28,6 +28,7 @@ export function prepareRemotePlacement(state: GameState, target: RemotePlacement
   if (blocked(target.pos, panels)) return { reason: 'blocked-zone' };
   if (target.kind === 'tangible') return prepareTangible(state, target, panels);
   if (target.kind !== 'boost' && target.kind !== 'slingshot') return { reason: 'invalid' };
+  if (state.hybridSlingshot?.pouch) return { reason: 'busy' };
   const armed = armedPickup(state);
   if (armed?.kind !== target.kind || armed.team !== target.arm?.team || armed.version !== target.arm?.version) {
     return { reason: 'not-armed' };

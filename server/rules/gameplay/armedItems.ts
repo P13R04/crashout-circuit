@@ -51,6 +51,7 @@ function consumeItem(rules: GameRules, team: Team): void {
  * La pierre part de la poche vers la fourche ; une traction trop courte conserve le bonus armé pour réessayer.
  */
 export function onSlingshot(rules: GameRules, msg: SlingshotMsg): boolean {
+  if (rules.state.hybridSlingshot?.pouch) return false;
   rules.tickTangiblePlacement(rules.now);
   if (rules.state.tangiblePlacement) return false;
   if (rules.state.phase !== 'RACE' || !msg.anchor || !msg.pouch) return false;
@@ -96,6 +97,7 @@ export function updateStones(rules: GameRules, now: number): void {
 
 /** Valide les deux contacts puis consomme le bonus armé pour créer une zone d’accélération. */
 export function onBoostGate(rules: GameRules, msg: BoostGateMsg): boolean {
+  if (rules.state.hybridSlingshot?.pouch) return false;
   rules.tickTangiblePlacement(rules.now);
   if (rules.state.tangiblePlacement) return false;
   if (rules.state.phase !== 'RACE' || !msg.a || !msg.b) return false;

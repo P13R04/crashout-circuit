@@ -31,7 +31,8 @@ export function onDown(recognizer: GestureRecognizer, e: PointerEvent): void {
   try { recognizer.canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
 
   const p = recognizer.toLogical(e);
-  const c: Contact = { id: e.pointerId, x: p.x, y: p.y, sx: p.x, sy: p.y, zone: 'free', consumed: false, startedAt: performance.now() };
+  const c: Contact = { id: e.pointerId, x: p.x, y: p.y, sx: p.x, sy: p.y, zone: 'free',
+    touch: e.pointerType === 'touch', consumed: false, startedAt: performance.now() };
   recognizer.contacts.set(c.id, c);
   recognizer.view.debug.contacts = recognizer.contacts.size;
 

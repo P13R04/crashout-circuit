@@ -4,6 +4,7 @@
  * Réexporté par server/types.ts, qui reste le point d'import unique des types partagés.
  */
 import type { ThemeId } from './theme.js';
+import type { HybridSlingshot } from './hybridSlingshot.js';
 import type { TangibleId } from '../tangibles/tangibles.js';
 
 /** Représente une position ou un vecteur à deux coordonnées. */
@@ -301,6 +302,7 @@ export interface GameState {
   tangibles: Record<number, Tangible>;
   tangiblePlacementMode: TangiblePlacementMode;
   tangiblePlacement: TangiblePlacementRequest | null;
+  hybridSlingshot?: HybridSlingshot;
   params: GameParams;
   /** PC test switches (only honoured in the PC mode, see `TestToggleMsg`). */
   testMode: { invincible: boolean; allItems: boolean };
