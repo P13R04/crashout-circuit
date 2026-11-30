@@ -32,7 +32,7 @@ export function roadPaint(look: RaceLook, theme: ThemeId = 'classic') {
   return {
     // Les branches à niveau d'un huit partagent le même plan. Une seule écrit la texture à chaque pixel.
     road: new MeshBasicMaterial({ map: roadSurface(theme) ?? stipple(look.road), side: DoubleSide,
-      stencilWrite: theme !== 'classic', stencilRef: 1, stencilFunc: NotEqualStencilFunc, stencilZPass: ReplaceStencilOp }),
+      stencilWrite: theme !== 'classic' && theme !== 'retro', stencilRef: 1, stencilFunc: NotEqualStencilFunc, stencilZPass: ReplaceStencilOp }),
     verge: new MeshBasicMaterial({ map: stipple(look.verge), side: DoubleSide }),
     curb: new MeshBasicMaterial({ color: look.curb, side: DoubleSide }),
     white: new MeshBasicMaterial({ color: look.white, side: DoubleSide }),

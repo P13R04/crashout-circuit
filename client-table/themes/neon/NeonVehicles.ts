@@ -1,5 +1,5 @@
 /**
- * Dessine les voitures, leurs réacteurs et leurs traînées pour les cinq thèmes, sans calculer leur physique.
+ * Dessine les voitures, leurs réacteurs et leurs traînées pour les six thèmes, sans calculer leur physique.
  * Liens : server/types.ts, client-table/view.ts, client-table/themes/neon/neon.ts, client-table/themes/themes.ts,
  * client-table/themes/VisualMotion.ts.
  * Référencé par client-table/renderer/Renderer.ts, scripts/rendering/visuals.ts.
@@ -10,11 +10,12 @@ import { TEAM_COLOR } from '../../view.js';
 import { glow, NEON, plate } from './neon.js';
 import type { ThemeId, CircuitTheme } from '../themes.js';
 import { TrailBuffer, TRAIL_LIFE_MS } from '../VisualMotion.js';
+import { paintRetroKart, drawRetroExhaust } from '../retro/RetroKart.js';
 
 /** Désigne le contexte Canvas 2D partagé par les fonctions de dessin du module. */
 type Ctx = CanvasRenderingContext2D;
 
-/** Dessine les voitures, leurs réacteurs et leurs traînées pour les cinq thèmes, sans calculer leur physique. */
+/** Dessine les voitures, leurs réacteurs et leurs traînées pour les six thèmes, sans calculer leur physique. */
 export class NeonVehicles {
   /** Conserve le thème et la mémoire commune des voitures tombées pour leurs changements de présentation. */
   constructor(private theme: ThemeId = 'neon', private fallen = new Set<Team>()) {}
@@ -36,6 +37,8 @@ export class NeonVehicles {
       const rear = { x: car.pos.x - Math.cos(car.angle) * 11, y: car.pos.y - Math.sin(car.angle) * 11 };
       trail.add(rear, time, boosted, state.phase === 'RACE' && !car.disabled && Math.abs(car.speed) > 12);
       const pts = trail.points;
+      // Les thèmes roulant sur un vrai sol laissent deux traces de pneus au lieu d’un trait lumineux.
+      const tyres = this.theme === 'classic' || this.theme === 'mayhem' || this.theme === 'retro';
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       // Six age bands, two strokes each: no blur and no gradient per segment.
       for (let band = 0; band < 6; band++) {
@@ -47,15 +50,15 @@ export class NeonVehicles {
           if (Math.min(5, Math.floor(age / TRAIL_LIFE_MS * 6)) !== band) continue;
           energy ||= pts[i].boosted;
           const a=pts[i-1],b=pts[i];
-          if(this.theme==='classic'||this.theme==='mayhem'){
+          if(tyres){
             const size=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/size,ny=(b.x-a.x)/size;
             for(const side of [-1,1]){ctx.moveTo(a.x+nx*6*side,a.y+ny*6*side);ctx.lineTo(b.x+nx*6*side,b.y+ny*6*side);}
           }else{ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
         }
-        ctx.strokeStyle = this.theme==='mayhem'?'#211a14':this.theme==='classic'?'#101a1a':TEAM_COLOR[team];
+        ctx.strokeStyle = this.theme==='mayhem'?'#211a14':tyres?'#101a1a':TEAM_COLOR[team];
         ctx.globalAlpha = alpha * (energy ? .12 : .045); ctx.lineWidth = energy ? 12 : 6; ctx.stroke();
         ctx.globalAlpha = alpha * (energy ? .7 : .27); ctx.lineWidth = energy ? 3 : this.theme==='mayhem'?4:1.5; ctx.stroke();
-        if(energy&&(this.theme==='classic'||this.theme==='mayhem')){ctx.strokeStyle=TEAM_COLOR[team];ctx.globalAlpha=alpha*.35;ctx.lineWidth=1.5;ctx.stroke();}
+        if(energy&&tyres){ctx.strokeStyle=TEAM_COLOR[team];ctx.globalAlpha=alpha*.35;ctx.lineWidth=1.5;ctx.stroke();}
       }
       ctx.restore();
     }
@@ -69,6 +72,7 @@ export class NeonVehicles {
     const c = canvas.getContext('2d')!; c.scale(3, 3); c.translate(32, 32);
     const color = TEAM_COLOR[team];
     c.lineWidth = 1; c.lineJoin = 'round';
+    if (this.theme === 'retro') { paintRetroKart(c, team, color); this.bodies.set(team, canvas); return canvas; }
     if (this.theme === 'scrap') {
       // Armoured salvage racer, seen from above. Same nose/width envelope as the neon chassis.
       for (const y of [-8, 4]) {
@@ -114,7 +118,7 @@ export class NeonVehicles {
   }
 
   /** Dessine les variantes miniature, Grand Prix et Castagne dans leur texture de voiture. */
-  private racerBody(c:Ctx,team:Team,theme:CircuitTheme):void {
+  private racerBody(c:Ctx,team:Team,theme:Exclude<CircuitTheme,'retro'>):void {
     const color=TEAM_COLOR[team],toy=theme==='toy',classic=theme==='classic';
     // All silhouettes retain the same collision envelope and a readable forward nose.
     for(const x of [-8,6])for(const y of [-9,5]){
@@ -173,7 +177,7 @@ export class NeonVehicles {
     ctx.save(); ctx.translate(car.pos.x, car.pos.y + drop); ctx.rotate(car.angle); ctx.scale(scale, scale); ctx.globalAlpha = alpha;
     ctx.fillStyle = '#00000070'; ctx.beginPath(); ctx.ellipse(1, 4, 15, 9, 0, 0, Math.PI * 2); ctx.fill();
     if (!car.disabled) {
-      glow(ctx, 0, 0, 30 + speed * 8, color, boost ? .8 : (this.theme==='neon'||this.theme==='scrap')?.3:.08, .65);
+      glow(ctx, 0, 0, 30 + speed * 8, color, boost ? .8 : (this.theme==='neon'||this.theme==='scrap')?.3:this.theme==='retro'?.55:.08, .65);
       // Light ahead of the nose makes its heading legible from every edge of the table.
       ctx.fillStyle = '#b8f5ff0a'; ctx.beginPath(); ctx.moveTo(12, -3); ctx.lineTo(43, -14); ctx.lineTo(43, 14); ctx.lineTo(12, 3); ctx.closePath(); ctx.fill();
       const pulse = reduced ? 1 : 1 + .09 * Math.sin(time / 37 + (car.team === 'A' ? 0 : 2));
@@ -185,7 +189,8 @@ export class NeonVehicles {
         ctx.beginPath(); ctx.moveTo(-12, y); ctx.lineTo(-13 - exhaust * .55, y); ctx.stroke();
       }
     }
-    if(!car.disabled&&!reduced&&speed>.12&&this.theme!=='neon'&&this.theme!=='scrap'){
+    if(this.theme==='retro'&&!car.disabled&&!reduced)drawRetroExhaust(ctx,speed,boost,time,alpha);
+    if(!car.disabled&&!reduced&&speed>.12&&this.theme!=='neon'&&this.theme!=='scrap'&&this.theme!=='retro'){
       const mud=this.theme==='mayhem',classic=this.theme==='classic';
       for(let i=0;i<6;i++){
         const age=(time/(boost?220:410)+i/6)%1,side=i%2?-1:1;

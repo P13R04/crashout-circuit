@@ -73,6 +73,9 @@ export class RoadMesh {
 
   constructor(private materials: RoadMaterials) {}
 
+  /** Grand Prix et Rétro 64 posent une chaussée à plat, avec bas-côtés et vibreurs alternés. */
+  private get flat(): boolean { return this.theme === 'classic' || this.theme === 'retro'; }
+
   /** Réutilise les tampons et les indices quand seul le tracé a été déformé. */
   update(track: TrackGeometry, version: number): void {
     if (version === this.version) return;
@@ -96,7 +99,7 @@ export class RoadMesh {
       const j = (i + 1) % n;
       const a = track.centerline[i], b = track.centerline[j];
       const next = distance + Math.hypot(b.x - a.x, b.y - a.y);
-      if (this.theme === 'classic') road.quad(outer[i], outer[j], inner[j], inner[i], .15);
+      if (this.flat) road.quad(outer[i], outer[j], inner[j], inner[i], .15);
       else road.ribbon(outer[i], outer[j], inner[j], inner[i], distance / repeat, next / repeat, .15);
       const paint = Math.floor(distance / 15) % 2 ? curb : white;
       if (visible[0][i] && visible[0][j]) this.drawEdge(outer, inner, i, j, paint, distance / pulseRepeat, next / pulseRepeat);
@@ -135,7 +138,7 @@ export class RoadMesh {
     const [, verge, curb, , , deck, energy] = this.strips;
     const a = edge[i], b = edge[j];
     const borderA = offset(a, inside[i], 3), borderB = offset(b, inside[j], 3);
-    if (this.theme === 'classic') {
+    if (this.flat) {
       verge.quad(borderA, borderB, offset(b, inside[j], 15), offset(a, inside[i], 15), .09);
       paint.quad(offset(a, inside[i], -2), offset(b, inside[j], -2), borderB, borderA, .24);
       return;
