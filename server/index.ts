@@ -18,6 +18,7 @@ import { createLocalNetwork, isLoopback } from './net/local/localNetwork.js';
 import { HostAccess, socketRole } from './net/hostAccess.js';
 import { SpectatorStream } from './net/SpectatorStream.js';
 import { config } from './config.js';
+import { startupLines } from './net/startupBanner.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -37,7 +38,8 @@ const MIME: Record<string, string> = {
 };
 
 const localMode = process.env.CRASHOUT_LOCAL_NETWORK === '1';
-const hostAccess = new HostAccess(process.env.CRASHOUT_SPECTATORS === '1' || localMode, localMode ? isLoopback : undefined);
+const spectatorsOpenAtStartup = process.env.CRASHOUT_SPECTATORS !== '0';
+const hostAccess = new HostAccess(spectatorsOpenAtStartup || localMode, localMode ? isLoopback : undefined);
 let localNetwork: ReturnType<typeof createLocalNetwork> | undefined;
 
 const CLIENTS_ROOT = resolve(__dirname, '../../dist/clients');
@@ -89,11 +91,6 @@ const handleRequest: RequestListener = (req, res) => {
     return;
   }
 
-  if (url.pathname === '/api/spectator') {
-    spectators.connect(req, res, url.searchParams.get('room'));
-    return;
-  }
-
   // Full server-side journal of pylon events (task 15)
   if (url.pathname === '/api/oz-log') {
     if (!hostAccess.authorize(req, res, url, encrypted(req))) return;
@@ -129,13 +126,26 @@ const handleRequest: RequestListener = (req, res) => {
     return;
   }
 
-  if (url.pathname === '/watch' || url.pathname === '/watch/') {
-    if (spectators.enabled && serveStatic(res, resolve(CLIENTS_ROOT, 'client-phone/spectator.html'))) return;
-    res.writeHead(404).end();
+  servePage(req, res, url);
+};
+
+/** Sert la page spectateur à la racine de son port et expose les données de la course. */
+const handleSpectatorRequest: RequestListener = (req, res) => {
+  if (!req.url?.startsWith('/') || req.url.startsWith('//')) { res.writeHead(400).end(); return; }
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/session') { sendSessionInfo(req, res); return; }
+  if (url.pathname === '/api/spectator') {
+    spectators.connect(req, res, url.searchParams.get('room'));
     return;
   }
 
-  servePage(req, res, url);
+  if (url.pathname === '/api/spectator/emotes') {
+    void spectators.react(req, res, url.searchParams.get('room'), msg => gameServer.deliverEmote(msg));
+    return;
+  }
+  if (url.pathname === '/' && spectators.enabled && serveStatic(res, resolve(CLIENTS_ROOT, 'client-spectator/index.html'))) return;
+  if (url.pathname.startsWith('/assets/') && serveStatic(res, resolve(CLIENTS_ROOT, url.pathname.slice(1)), req.headers.range)) return;
+  res.writeHead(404).end();
 };
 
 function sendSessionInfo(req: IncomingMessage, res: ServerResponse): void {
@@ -144,7 +154,7 @@ function sendSessionInfo(req: IncomingMessage, res: ServerResponse): void {
   const { baseUrls, ...connection } = announcedAddresses(port);
   const direct = localMode && !isLoopback(req) ? baseUrls.find(base => req.headers.host?.split(':')[0] === new URL(base).hostname) : undefined;
   const origins = direct ? [direct, ...baseUrls.filter(base => base !== direct)] : baseUrls;
-  res.end(JSON.stringify({ ...connection, baseUrls: origins, room: gameServer.room, spectators: spectators.enabled, viewers: spectators.count, viewerLimit: spectators.limit }));
+  res.end(JSON.stringify({ ...connection, baseUrls: origins, room: gameServer.room, spectators: spectators.enabled, viewers: spectators.count, spectatorUrls: spectatorAddresses() }));
 }
 
 function servePage(req: IncomingMessage, res: ServerResponse, url: URL): void {
@@ -163,13 +173,17 @@ function servePage(req: IncomingMessage, res: ServerResponse, url: URL): void {
 
 // ── WebSocket server ───────────────────────────────────────────────────────────
 let transport: ReturnType<typeof createSessionHttp>;
+let spectatorTransport: ReturnType<typeof createSessionHttp>;
 try {
-  transport = createSessionHttp(handleRequest, localMode ? {} : process.env);
+  const env = localMode ? {} : process.env;
+  transport = createSessionHttp(handleRequest, env);
+  spectatorTransport = createSessionHttp(handleSpectatorRequest, env);
 } catch (err) {
   console.error(`[Crashout] ${err instanceof Error ? err.message : err}`);
   process.exit(1);
 }
 const { server: httpServer, protocol, publicUrl } = transport;
+const { server: spectatorServer, protocol: spectatorProtocol } = spectatorTransport;
 const wss = new WebSocketServer({ noServer: true, verifyClient: ({ req }: { req: IncomingMessage }) => {
   const role = socketRole(req.url?.split('?')[0] ?? '');
   return role === 'player' || (role !== null && hostAccess.allow(req));
@@ -208,10 +222,17 @@ const gameServer = new GameServer(wss, {
   soloTest: process.env.CRASHOUT_SOLO_TEST === '1',
 });
 gameServer.rules.setTangiblePlacementMode('touch');
-const spectators = new SpectatorStream(hostAccess.enabled, () => gameServer.getState(), () => gameServer.room);
+const spectators = new SpectatorStream(spectatorsOpenAtStartup, () => gameServer.getState(), () => gameServer.room);
 
 // Export for use by PhysicsLoop and other modules (added in later tasks)
 export { gameServer };
+
+/** Retourne les origines du port spectateur, avec localhost en dernier recours. */
+function spectatorAddresses(): string[] {
+  const address = spectatorServer.address();
+  if (!address || typeof address === 'string') return [];
+  return [...sessionAddresses(address.port, spectatorProtocol, null).baseUrls, `${spectatorProtocol}://localhost:${address.port}`];
+}
 
 /** Rappelle les accès privés lorsque les spectateurs sont ouverts depuis la table. */
 function announceSpectators(enabled: boolean): void {
@@ -222,35 +243,46 @@ function announceSpectators(enabled: boolean): void {
   }
   console.log('   Spectateurs ouverts : liens privés pour la table et Oz sur le réseau.');
   const base = announcedAddresses(port).baseUrls[0] ?? `${protocol}://localhost:${port}`;
+  const [spectatorUrl] = spectatorAddresses();
+  if (spectatorUrl) console.log(`   Spectateur: ${spectatorUrl}`);
   console.log(`   Table: ${hostAccess.url(base)}`);
   console.log(`   Oz:    ${hostAccess.url(base, '/oz')}`);
 }
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
+const spectatorPort = Number(process.env.CRASHOUT_SPECTATOR_PORT ?? (PORT > 0 && PORT <= 65533 ? PORT + 2 : 0));
 
 /** Affiche les adresses de connexion une fois le serveur effectivement lancé. */
-httpServer.listen(PORT, () => {
+function startGameServer(): void {
+  httpServer.listen(PORT, announceGameServer);
+}
+
+function announceGameServer(): void {
   const { port } = httpServer.address() as { port: number };
   const { baseUrls, secure } = announcedAddresses(port);
-  console.log('\n🏎  Crashout Circuit server running');
-  const base = `${protocol}://localhost:${port}`;
-  console.log(`   Administration (privé) : ${hostAccess.url(base, '/admin', !localMode)}`);
-  console.log(`   Local:   ${hostAccess.url(base, '/', !localMode && hostAccess.enabled)}`);
-  if (localMode) console.log(`   Oz (local) : ${base}/oz`);
+  const { developerTools, soloTest } = gameServer.getState();
+  const local = `${protocol}://localhost:${port}`;
+  console.log(startupLines({
+    port, protocol, baseUrls, secure, room: gameServer.room, developerTools, soloTest,
+    adminUrl: hostAccess.url(local, '/admin', !localMode),
+    spectatorUrl: spectators.enabled ? spectatorAddresses()[0] : undefined,
+    localHttps: !!localNetwork,
+    hostUrl: (base, path = '/') => hostAccess.url(base, path, hostAccess.enabled && !(localMode && base === local)),
+    lapsToWin: config.lapsToWin, physicsHz: config.physicsHz,
+  }).join('\n'));
+}
 
-  for (const baseUrl of baseUrls) {
-    console.log(`   Network: ${baseUrl}`);
-    console.log(`   Oz:      ${hostAccess.url(baseUrl, '/oz')}`);
-    if (spectators.enabled) console.log(`   Spectateur: ${baseUrl}/watch?room=${gameServer.room}`);
-    console.log(`   Joueurs: ${baseUrl}/play?room=${gameServer.room}`);
-  }
-  if (gameServer.getState().soloTest) console.log('   Essai pilote solo : scannez le QR sur la table.');
-  if (gameServer.getState().soloTest && gameServer.getState().developerTools) {
-    console.log(`   Menu des essais : ${protocol}://localhost:${port}/test`);
-    console.log(`   Pilote PC : ${protocol}://localhost:${port}/play?room=${gameServer.room}&keyboard=1`);
-  }
-  if (localNetwork) console.log('   QR en HTTP. Le lien gyroscope et le certificat sont disponibles sur la page joueurs.');
-  else if (!secure) console.log('   HTTP : capteurs iOS indisponibles. Utilisez une adresse HTTPS pour jouer au gyroscope.');
-  console.log(`   Outils de test : ${gameServer.getState().developerTools?'activés':'désactivés'}`);
-  console.log(`   Config:  lapsToWin=${config.lapsToWin}, physicsHz=${config.physicsHz}\n`);
-});
+if (!Number.isInteger(spectatorPort) || spectatorPort < 0 || spectatorPort > 65535 || (PORT !== 0 && spectatorPort === PORT)) {
+  console.error('[Crashout] CRASHOUT_SPECTATOR_PORT doit désigner un port distinct du port du jeu.');
+  startGameServer();
+} else {
+  const onSpectatorError = (error: Error): void => {
+    console.error('[Crashout] Port spectateur indisponible. Vérifiez CRASHOUT_SPECTATOR_PORT.', error.message);
+    startGameServer();
+  };
+  spectatorServer.once('error', onSpectatorError);
+  spectatorServer.listen(spectatorPort, () => {
+    spectatorServer.off('error', onSpectatorError);
+    startGameServer();
+  });
+}

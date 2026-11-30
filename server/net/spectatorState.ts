@@ -3,8 +3,8 @@ import type { Car, GameState } from '../types.js';
 import type { RaceCar, RaceViewState } from '../protocol/raceView.js';
 
 function carView(car: Car): RaceCar {
-  const { pos, angle, speed, lap, hp, disabled, respawnUntil, boostUntil, ghostUntil } = car;
-  return { pos, angle, speed, lap, hp, disabled, respawnUntil, boostUntil, ghostUntil };
+  const { pos, angle, speed, lap, hp, disabled, respawnUntil, boostUntil, ghostUntil, invulnUntil, stunUntil } = car;
+  return { pos, angle, speed, lap, hp, disabled, respawnUntil, boostUntil, ghostUntil, invulnUntil, stunUntil };
 }
 
 export function spectatorState(state: GameState, track: boolean): RaceViewState {

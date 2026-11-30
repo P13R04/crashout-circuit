@@ -14,7 +14,7 @@ import { themeLook, type ThemeId } from '../themes/themes.js';
 import type { Ctx } from '../renderer/rendererTypes.js';
 import { drawSeatCard, type Look } from './seatCard.js';
 import { SETUP_BACK, SETUP_SPECTATORS, SETUP_START } from './setupLayout.js';
-import { spectatorUrl, type SetupLinks } from './setupLinks.js';
+import type { SetupLinks } from './setupLinks.js';
 
 /** Dessine les quatre fiches de poste puis les commandes communes du centre. */
 export function drawSetup(ctx: Ctx, state: GameState, links: SetupLinks | null, theme: ThemeId, time: number, wiimotes: Record<Team, WiimoteView>): void {
@@ -62,7 +62,7 @@ function drawSpectators(ctx: Ctx, links: SetupLinks | null, look: Look): void {
   ctx.roundRect(box.x, box.y, box.w, box.h, Math.min(22, look.radius + 4));
   ctx.fill();
   ctx.stroke();
-  const qr = links?.spectators ? links.qr.get(spectatorUrl(links)) : undefined;
+  const qr = links?.spectator ? links.qr.get(links.spectator) : undefined;
   if (qr) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();

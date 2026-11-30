@@ -269,3 +269,32 @@ html:has(.placement-dialog[open]) { overflow: hidden; }
 
 .pilot-screen .steer-strip { position: absolute; z-index: 4; left: var(--hud-left); bottom: var(--hud-bottom); width: clamp(150px, 29vw, 330px); height: 55px; }
 .pilot-screen:has(.steer-strip:not([hidden])) .pilot-repair { bottom: calc(var(--hud-bottom) + 65px); }
+
+.emote-feed {
+  position: fixed;
+  top: max(.75rem, env(safe-area-inset-top));
+  right: max(.75rem, env(safe-area-inset-right));
+  display: flex;
+  gap: .4rem;
+  pointer-events: none;
+  z-index: 20;
+}
+.emote-pill {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: #0d1624e8;
+  border: 2px solid var(--accent);
+  font-size: 1.35rem;
+  box-shadow: 0 6px 18px #0007;
+  animation: emote-pop 2.2s ease-out forwards;
+}
+@keyframes emote-pop {
+  0% { opacity: 0; transform: translateY(10px) scale(.7); }
+  14% { opacity: 1; transform: translateY(0) scale(1.06); }
+  75% { opacity: 1; transform: translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: translateY(-18px) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) { .emote-pill { animation: none; } }

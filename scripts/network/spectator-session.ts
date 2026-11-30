@@ -7,14 +7,14 @@ import { WebSocket } from 'ws';
 import type { RaceViewState } from '../../server/protocol/raceView.js';
 
 const server = spawn(process.execPath, ['dist/server/index.js'], { env: {
-  ...process.env, PORT: '0', CRASHOUT_SOLO_TEST: '1', CRASHOUT_SPECTATORS: '1',
+  ...process.env, PORT: '0', CRASHOUT_SPECTATOR_PORT: '0', CRASHOUT_SOLO_TEST: '1', CRASHOUT_SPECTATORS: undefined, CRASHOUT_LOCAL_NETWORK: undefined,
   CRASHOUT_TLS_KEY: undefined, CRASHOUT_TLS_CERT: undefined, CRASHOUT_PUBLIC_URL: undefined,
 } });
 const exit = once(server, 'exit');
 let output = '';
 server.stdout.on('data', chunk => { output += chunk; });
 
-async function* watch(url: URL, signal: AbortSignal): AsyncGenerator<RaceViewState> {
+async function* watch(url: URL, signal: AbortSignal, onEvent?: (name: string, data: unknown) => void): AsyncGenerator<RaceViewState> {
   const response = await fetch(url, { signal });
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type') ?? '', /text\/event-stream/);
@@ -30,6 +30,10 @@ async function* watch(url: URL, signal: AbortSignal): AsyncGenerator<RaceViewSta
         const event = pending.slice(0, next);
         pending = pending.slice(next + 2);
         if (event.startsWith('event: race\ndata: ')) yield JSON.parse(event.slice(18)).state as RaceViewState;
+        else {
+          const parts = /^event: (\w+)\ndata: (.+)$/.exec(event);
+          if (parts) onEvent?.(parts[1], JSON.parse(parts[2]));
+        }
       }
     }
   } finally {
@@ -61,14 +65,27 @@ let pilot: WebSocket | undefined;
 let table: WebSocket | undefined;
 const abort = new AbortController();
 try {
-  for (let i = 0; i < 120 && !output.includes('/watch?room='); i++) await wait(25);
+  for (let i = 0; i < 120 && !output.includes('Spectateur:'); i++) await wait(25);
   const host = new URL(output.match(/Local:\s+(http:\/\/localhost:\d+\/\?host=[a-f0-9]+)/)![1]);
-  const { room } = await (await fetch(new URL('/api/session', host))).json();
-  const events = new URL('/api/spectator?room=' + room, host);
+  const { room, spectators, spectatorUrls } = await (await fetch(new URL('/api/session', host))).json();
+  assert.equal(spectators, true);
+  const spectatorUrl = new URL(spectatorUrls.find((url: string) => url.includes('localhost')));
+  assert.notEqual(spectatorUrl.port, host.port);
+  const announced = output.match(/^\s*Spectateur:\s+(\S+)/gm) ?? [];
+  assert.equal(announced.length, 1, 'le terminal annonce un seul lien spectateur');
+  assert.ok(spectatorUrls.includes(announced[0]?.trim().split(/\s+/)[1]));
+  const events = new URL('/api/spectator?room=' + room, spectatorUrl);
   const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(6000)]);
-  const a = watch(events, signal), b = watch(events, signal);
-  assert.equal((await fetch(new URL('/watch?room=' + room, host))).status, 200);
-  assert.equal((await fetch(new URL('/api/spectator?room=XXXXX', host))).status, 404);
+  let viewer = '', observed: unknown;
+  const a = watch(events, signal, (name, data) => {
+    if (name === 'viewer') viewer = data as string;
+    if (name === 'emote') observed = data;
+  });
+  const b = watch(events, signal);
+  assert.equal((await fetch(spectatorUrl)).status, 200);
+  assert.equal((await fetch(new URL('/watch', host))).status, 404);
+  assert.equal((await fetch(new URL('/api/admin', spectatorUrl))).status, 404);
+  assert.equal((await fetch(new URL('/api/spectator?room=XXXXX', spectatorUrl))).status, 404);
   assert.equal((await fetch(events, { method: 'POST' })).status, 405);
   assert.equal(await rejected(new URL('/ws/spectator', host)), 401);
   assert.equal(await rejected(new URL('/ws/table', host)), 401);
@@ -80,6 +97,15 @@ try {
   await once(table, 'open', { signal });
   assert.deepEqual((await Promise.all([frame(a, 'LOBBY'), frame(b, 'LOBBY')])).map(s => s.track), [null, null]);
   await b.return(undefined);
+  const extra = Array.from({ length: 9 }, () => watch(events, signal));
+  try {
+    await Promise.all(extra.map(feed => frame(feed, 'LOBBY')));
+    const session = await (await fetch(new URL('/api/session', host))).json();
+    assert.ok(session.viewers >= 10, 'plus de huit connexions simultanées sont acceptées');
+    assert.ok(!('viewerLimit' in session));
+  } finally {
+    await Promise.all(extra.map(feed => feed.return(undefined)));
+  }
 
   pilot = new WebSocket(new URL('/ws/player', host).href.replace('http:', 'ws:'));
   const send = (ws: WebSocket, msg: object) => ws.send(JSON.stringify({ ...msg, t: Date.now() }));
@@ -90,6 +116,27 @@ try {
   await once(pilot, 'open', { signal });
   send(pilot, { type: 'Join', room, seat: 'A-pilot' });
   await joined;
+  const onEmote = (ws: WebSocket) => once(ws, 'emote', { signal });
+  for (const client of [table, pilot]) {
+    client.on('message', bytes => {
+      const message = JSON.parse(bytes.toString());
+      if (message.type === 'Emote') client.emit('emote', message);
+    });
+  }
+  const reactions = new URL('/api/spectator/emotes?room=' + room, spectatorUrl);
+  const post = (body: object) => fetch(reactions, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+  });
+  assert.ok(viewer);
+  assert.equal((await post({ viewer: 'absent', emote: 'clap', target: 'A-pilot' })).status, 403);
+  assert.equal((await post({ viewer, emote: 'unknown', target: 'A-pilot' })).status, 400);
+  assert.equal((await post({ viewer, emote: 'clap', target: 'B-pilot' })).status, 400);
+  const received = Promise.all([onEmote(table), onEmote(pilot)]);
+  assert.equal((await post({ viewer, emote: 'clap', target: 'A-pilot' })).status, 204);
+  const [[tableEmote], [pilotEmote]] = await received;
+  assert.deepEqual(tableEmote, pilotEmote);
+  while (!observed) assert.equal((await a.next()).done, false);
+  assert.deepEqual(observed, pilotEmote);
   send(pilot, { type: 'StartSolo' });
   const race = await frame(a, 'RACE');
   assert.ok(race.track?.outerEdge.length);

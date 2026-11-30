@@ -4,8 +4,9 @@
  * Déplacé depuis client-phone/session.ts sans changement de comportement : le téléphone et la manette Wii partagent
  * la même couche de séance (code, place, jeton, reconnexion).
  */
+import type { EmoteMsg } from '../server/protocol/emotes.js';
 import { connectWs, StateSync, type Connection } from './net.js';
-import { readSession } from './sessionInfo.js';
+import { readSession, spectatorUrl } from './sessionInfo.js';
 import { SEAT_IDS } from './seatLabels.js';
 import type { GameState, JoinRejectedMsg, RemotePlacementResultMsg, RemotePlacementTarget, SeatId, ServerMessage } from '../server/types.js';
 
@@ -27,6 +28,7 @@ export class PhoneSession {
   private conn: Connection | null = null;
   private reservation: Reservation | null = null;
   private generation = 0;
+  onEmote?: (msg: EmoteMsg) => void;
   private confirmed = false;
   private placementId = 0;
   readonly sync = new StateSync();
@@ -36,7 +38,7 @@ export class PhoneSession {
   seat: SeatId | null = null;
   room = '';
   online = false;
-  canWatch = false;
+  watchUrl?: string;
   gyroUrl = '';
   pending: 'join' | 'leave' | null = null;
   notice = '';
@@ -55,7 +57,7 @@ export class PhoneSession {
     }
 
     const generation = ++this.generation;
-    this.canWatch = false;
+    this.watchUrl = undefined;
     this.gyroUrl = '';
     this.online = false;
     this.confirmed = false;
@@ -65,7 +67,7 @@ export class PhoneSession {
     try {
       const info = await readSession();
       if (generation !== this.generation) return;
-      this.canWatch = info.spectators === true;
+      this.watchUrl = spectatorUrl(info, location.hostname);
       if (room && info.room !== room && !info.localNetwork) {
         this.notice = REJECTION['unknown-room'];
         this.refresh();
@@ -193,6 +195,9 @@ export class PhoneSession {
   /** Applique les confirmations privées et les états partagés. */
   private onMessage(msg: ServerMessage): void {
     switch (msg.type) {
+      case 'Emote':
+        if (this.confirmed) this.onEmote?.(msg);
+        return;
       case 'RemotePlacementResult':
         if (!this.canPlay) return;
         this.lastPlacement = msg;

@@ -319,6 +319,17 @@ export class GameServer {
     }
   }
 
+  /** Affiche une réaction sur la table et sur les téléphones des postes visés. */
+  deliverEmote(msg: Extract<ServerMessage, { type: 'Emote' }>): void {
+    this.sendToRole('table', msg);
+    const payload = JSON.stringify(msg);
+    for (const client of this.clients) {
+      if (client.role !== 'player' || client.ws.readyState !== WebSocket.OPEN) continue;
+      const seat = this.playerSeats.seatOf(client.id);
+      if (seat && (msg.target === seat || msg.target === seat[0])) client.ws.send(payload);
+    }
+  }
+
   /** Envoie un message seulement aux clients du rôle indiqué. */
   sendToRole(role: ClientRole, msg: ServerMessage): void {
     const payload = JSON.stringify(msg);

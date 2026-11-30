@@ -8,6 +8,7 @@ import { CopilotScreen } from './copilot/CopilotScreen.js';
 import { requestVibration } from './copilot/pickupVibration.js';
 import { PilotScreen } from './pilot/PilotScreen.js';
 import { actionButton as button } from './ui/press.js';
+import { EmoteToastFeed } from './ui/emoteToast.js';
 import { PhoneSession } from './session.js';
 
 const title = document.querySelector<HTMLHeadingElement>('#title')!;
@@ -17,6 +18,10 @@ const params = new URLSearchParams(location.search);
 const initial = params.get('room') ?? '';
 const wanted = SEAT_IDS.find(id => id === params.get('seat')) ?? null;
 const session = new PhoneSession(render, wanted);
+const emoteFeed = new EmoteToastFeed();
+document.body.append(emoteFeed.root);
+session.onEmote = msg => emoteFeed.push(msg, session.seat);
+
 let vibrationResult = '';
 const VIBRATION_TEST_MS = 500;
 const VIBRATION_STATUS = {
@@ -208,9 +213,9 @@ function render(): void {
     details.append(label, description, cert, secure);
     screen.append(details);
   }
-  if (room && session.canWatch && !seat && !team) {
+  if (room && session.watchUrl && !seat && !team) {
     const watch = document.createElement('a');
-    watch.href = '/watch?room=' + room;
+    watch.href = session.watchUrl;
     watch.className = 'spectator-link';
     watch.textContent = 'Regarder la course';
     screen.append(watch);

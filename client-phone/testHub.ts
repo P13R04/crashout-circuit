@@ -1,12 +1,12 @@
 /** Relie les parcours d’essai au salon que le serveur héberge actuellement. */
-import { readSession } from '../client-shared/sessionInfo.js';
+import { readSession, spectatorUrl } from '../client-shared/sessionInfo.js';
 
 const status = document.querySelector<HTMLElement>('#test-status')!;
 void readSession().then(session => {
   const { room } = session;
   const paths = { 'try-phone': '/play?room=' + room,
     'try-pc': '/play?room=' + room + '&keyboard=1',
-    'try-watch': session.spectators ? '/watch?room=' + room : null };
+    'try-watch': spectatorUrl(session, location.hostname) };
   for (const [id, path] of Object.entries(paths)) {
     if (!path) continue;
     const link = document.querySelector<HTMLAnchorElement>('#' + id)!;

@@ -27,19 +27,20 @@ export function fromServerMachine(req: IncomingMessage, interfaces = networkInte
 }
 
 /** Vérifie que la requête vient bien d'une page servie par ce serveur et non d'un autre site. */
-function sameOrigin(req: IncomingMessage): boolean {
+export function sameOrigin(req: IncomingMessage): boolean {
   const origin = req.headers.origin;
   if (!origin) return true;
   return URL.canParse(origin) && new URL(origin).host === req.headers.host;
 }
 
 /** Lit un petit corps JSON, ou `null` s'il est trop long ou invalide. */
-function readJson(req: IncomingMessage): Promise<unknown> {
+export function readJson(req: IncomingMessage): Promise<unknown> {
   return new Promise(resolve => {
     let body = '';
     req.on('data', chunk => { body += chunk; if (body.length > 1024) { resolve(null); req.destroy(); } });
     req.on('end', () => { try { resolve(JSON.parse(body)); } catch { resolve(null); } });
     req.on('error', () => resolve(null));
+    req.on('aborted', () => resolve(null));
   });
 }
 

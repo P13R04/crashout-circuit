@@ -1,10 +1,9 @@
 /**
- * Paramètres des spectateurs : ouvrir ou fermer la séance, QR code de la page /watch et nombre de spectateurs connectés.
+ * Paramètres des spectateurs : ouvrir ou fermer la séance, QR code de l’interface spectateur et nombre de spectateurs connectés.
  * Liens : client-table/index.html (#spectator-options), server/net/spectatorSwitch.ts, client-shared/sessionInfo.ts.
  * Appelé par client-table/main.ts ; `onChange` rafraîchit le QR de l'écran de préparation.
  */
 import { readSession, type SessionInfo } from '../../client-shared/sessionInfo.js';
-import { spectatorUrl } from '../setup/setupLinks.js';
 import type { TableApp } from './tableApp.js';
 
 const REFRESH_MS = 4000;
@@ -43,11 +42,11 @@ export function setupSpectatorSettings(app: TableApp, onChange: () => void): voi
     const on = session.spectators === true;
     toggle.setAttribute('aria-pressed', String(on));
     toggle.textContent = on ? 'Fermer aux spectateurs' : 'Ajouter des spectateurs';
-    share.hidden = !on || !session.baseUrls.length;
-    if (share.hidden) { shownUrl = ''; return; }
-    const url = spectatorUrl({ room: session.room, base: session.baseUrls[0] });
+    const url = on ? session.spectatorUrls?.[0] : undefined;
+    share.hidden = !url;
+    if (!url) { shownUrl = ''; return; }
     link.textContent = url;
-    count.textContent = `${session.viewers ?? 0} / ${session.viewerLimit ?? 8} spectateurs connectés`;
+    count.textContent = `${session.viewers ?? 0} spectateurs connectés`;
     void drawQr(url);
   }
 
