@@ -8,7 +8,7 @@ import type { EmoteMsg } from '../server/protocol/emotes.js';
 import { connectWs, StateSync, type Connection } from './net.js';
 import { readSession, spectatorUrl } from './sessionInfo.js';
 import { SEAT_IDS } from './seatLabels.js';
-import type { GameState, JoinRejectedMsg, RemotePlacementResultMsg, RemotePlacementTarget, SeatId, ServerMessage } from '../server/types.js';
+import type { FeedbackMsg, GameState, JoinRejectedMsg, RemotePlacementResultMsg, RemotePlacementTarget, SeatId, ServerMessage } from '../server/types.js';
 
 const STORAGE = 'crashout-player';
 const REJECTION: Record<JoinRejectedMsg['reason'], string> = {
@@ -29,6 +29,7 @@ export class PhoneSession {
   private reservation: Reservation | null = null;
   private generation = 0;
   onEmote?: (msg: EmoteMsg) => void;
+  onFeedback?: (msg: FeedbackMsg) => void;
   private confirmed = false;
   private placementId = 0;
   readonly sync = new StateSync();
@@ -197,6 +198,9 @@ export class PhoneSession {
     switch (msg.type) {
       case 'Emote':
         if (this.confirmed) this.onEmote?.(msg);
+        return;
+      case 'Feedback':
+        if (this.canPlay) this.onFeedback?.(msg);
         return;
       case 'RemotePlacementResult':
         if (!this.canPlay) return;

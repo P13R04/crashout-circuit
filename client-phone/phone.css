@@ -147,6 +147,10 @@ body:has(.pilot-screen) #notice {
 .copilot-station { display: grid; gap: .65rem; }
 .copilot-vibration { width: 100%; margin-block-end: .75rem; }
 .copilot-vibration-status { margin: 0 0 .75rem; }
+.copilot-repair-audio { margin-block-end: .75rem; }
+.copilot-repair-audio-test { width: 100%; }
+.copilot-repair-audio p { margin: .25rem 0 0; }
+.copilot-repair-audio p:empty { display: none; }
 .copilot-controls { display: flex; align-items: center; justify-content: center; gap: clamp(1rem, 5vw, 2rem); }
 .copilot-controls .station-button {
   display: grid;
@@ -174,6 +178,15 @@ body:has(.pilot-screen) #notice {
 }
 .pickup-alert:not(:empty) { padding: .55rem; border-radius: 6px; background: var(--accent); color: #102026; }
 .copilot-repair-progress { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.copilot-sling { display: grid; gap: .4rem; }
+.copilot-sling p { margin: 0; }
+.copilot-sling-pad {
+  display: grid; place-items: center; min-height: 8rem; border: 2px solid var(--accent);
+  border-radius: 12px; background: #182530; font-weight: 750;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.copilot-sling-pad[aria-disabled="true"] { border-color: #435569; color: var(--muted); }
+.copilot-sling progress { width: 100%; height: .55rem; accent-color: var(--accent); }
 .accessible-placement { display: grid; gap: .65rem; }
 .accessibility-switch { display: flex; align-items: center; gap: .75rem; min-height: 48px; color: inherit; cursor: pointer; }
 .accessibility-switch input { min-height: 0; width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--accent); }

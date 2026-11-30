@@ -16,6 +16,7 @@ import { stationButton } from './stationButton.js';
 import { TangibleCards } from './TangibleCards.js';
 import { requestVibration } from './pickupVibration.js';
 import { AccessiblePlacement } from './placement/AccessiblePlacement.js';
+import { SlingshotPull } from './SlingshotPull.js';
 
 const ITEM_LABEL = { boost: '⚡ Boost', slingshot: '◈ Lance-pierre' } as const;
 const PICKUP_ALERT_MS = 2_000;
@@ -35,6 +36,7 @@ export class CopilotScreen {
   private readonly drawRepair;
   private readonly tangibles;
   private readonly placement;
+  private readonly sling;
   private pickupTimeout: ReturnType<typeof setTimeout> | undefined;
   private visibleSince = -Infinity;
   private followingPickups = false;
@@ -78,7 +80,8 @@ export class CopilotScreen {
     station.append(buttons, this.stock, this.pickupAlert, this.actionStatus, this.progress);
     stationHome.append(station);
     this.placement = new AccessiblePlacement(session, seat, station, stationHome);
-    this.root.append(this.lesson, stationHome, this.placement.root, this.tangibles.root);
+    this.sling = new SlingshotPull(session);
+    this.root.append(this.lesson, stationHome, this.sling.root, this.placement.root, this.tangibles.root);
     document.addEventListener('visibilitychange', this.onVisibility);
     window.addEventListener('pagehide', this.suspend);
   }
@@ -96,7 +99,7 @@ export class CopilotScreen {
     const stock = car.itemArmed ? `${item} armé` : car.heldItem ? `${item} en stock` : item;
     const detail = state.phase === 'PAUSED' ? 'Partie en pause.'
       : state.tangiblePlacement ? 'Pose en cours.'
-      : car.itemArmed ? state.seats[this.seat]?.accessible ? 'Utilisez le bonus sur la carte ou la table.' : 'Réalisez le geste sur la table.'
+      : car.itemArmed ? this.armedHint(state, car)
       : armed && car.heldItem ? 'Un bonus adverse est déjà armé.' : '';
     const info = detail ? `${stock} · ${detail}` : stock;
     if (info !== this.stock.textContent) this.stock.textContent = info;
@@ -114,7 +117,16 @@ export class CopilotScreen {
     this.drawButtons(state, team, powerBlocked);
     this.updatePickup(car.lastPickup, canPlay);
     this.placement.update(state, this.isActive());
+    const fork = state.hybridSlingshot;
+    this.sling.update(canPlay && !state.tangiblePlacement && car.itemArmed && car.heldItem === 'slingshot',
+      fork?.team === team && fork.version === car.itemArmVersion ? fork : undefined);
     this.tangibles.update(state, canPlay);
+  }
+
+  /** Indique les parcours disponibles pour le bonus déjà armé. */
+  private armedHint(state: GameState, car: Car): string {
+    if (state.seats[this.seat]?.accessible) return 'Utilisez le bonus sur la carte ou la table.';
+    return car.heldItem === 'slingshot' ? 'Visée possible depuis la table ou le téléphone.' : 'Réalisez le geste sur la table.';
   }
 
   /** Dessine les mêmes commandes que sur la table à partir des états de la place. */
@@ -170,6 +182,7 @@ export class CopilotScreen {
   /** Libère les commandes quand la page ou la partie est suspendue. */
   private suspend = (): void => {
     this.repair.release();
+    this.sling.cancel();
     this.action.clear();
     this.clearPickup();
     this.followingPickups = false;
