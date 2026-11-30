@@ -13,10 +13,10 @@ export class PilotViewport {
   readonly root = document.createElement('section');
   private readonly canvas = document.createElement('canvas');
   private readonly context = this.canvas.getContext('2d')!;
-  private readonly scene = new SceneSlot(() => {
+  private readonly scene = new SceneSlot(reason => {
     this.switchView('map');
     this.view.disabled = true;
-    this.view.textContent = 'Vue 2D · WebGL indisponible';
+    this.view.textContent = reason === 'module' ? 'Vue 2D · Moteur 3D introuvable' : 'Vue 2D · Rendu 3D indisponible';
   });
   private readonly view = actionButton('Vue · Périphérique', () => this.switchView(nextView[this.mode]));
   private mode: PilotView = 'map';
@@ -30,7 +30,7 @@ export class PilotViewport {
   private state: GameState | null = null;
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor(private readonly team: Team, private readonly now: () => number, solo: boolean) {
+  constructor(private readonly team: Team, private readonly now: () => number, private readonly showEmptyBonus = false) {
     this.root.className = 'pilot-viewport';
     this.canvas.setAttribute('aria-label', 'Circuit vu de dessus');
     const framing = actionButton('Circuit entier', () => {
@@ -50,10 +50,14 @@ export class PilotViewport {
     this.hp.setAttribute('aria-label', 'Santé de la voiture');
     this.status.className = 'detail';
     this.status.setAttribute('role', 'status');
-    this.root.append(this.canvas, this.scene.canvas, this.view, this.mapOptions, this.info, this.hp, this.status);
+    const hud = document.createElement('div');
+    hud.className = 'pilot-hud';
+    hud.append(this.info, this.hp, this.view, this.mapOptions);
+    this.status.classList.add('pilot-race-status');
+    this.root.append(this.canvas, this.scene.canvas, hud, this.status);
     let saved: string | null = null;
     try { saved = sessionStorage.getItem('crashout-pilot-view'); } catch { /* Préférence facultative. */ }
-    this.switchView(saved === 'map' || saved === 'chase' || saved === 'cockpit' ? saved : solo ? 'cockpit' : 'map');
+    this.switchView(saved === 'map' || saved === 'chase' || saved === 'cockpit' ? saved : 'cockpit');
     this.raf = requestAnimationFrame(this.draw);
   }
 
@@ -66,7 +70,7 @@ export class PilotViewport {
     this.hp.value = car.hp;
     const stock = car.heldItem === 'slingshot' ? 'Lance-pierre' : car.heldItem === 'boost' ? 'Boost' : '';
     const info = `PV ${car.hp}/${state.params.hpMax} · Tour ${Math.min(car.lap + 1, state.params.lapsToWin)}/${state.params.lapsToWin}`
-      + (stock ? ` · ${stock}${car.itemArmed ? ' armé' : ' en réserve'}` : '');
+      + (stock ? ` · ${stock}${car.itemArmed ? ' armé' : ' en réserve'}` : this.showEmptyBonus ? ' · Bonus vide' : '');
     if (this.info.textContent !== info) this.info.textContent = info;
   }
 
@@ -78,6 +82,7 @@ export class PilotViewport {
 
   private switchView(mode: PilotView): void {
     this.mode = mode;
+    this.root.dataset.camera = mode;
     this.view.textContent = 'Vue · ' + viewLabel[mode];
     this.mapOptions.hidden = mode !== 'map';
     if (mode === 'map') this.scene.hide();

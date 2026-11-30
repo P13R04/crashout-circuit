@@ -13,9 +13,11 @@ export default defineConfig({
     outDir: 'dist/clients',
     rollupOptions: {
       input: {
+        admin: resolve(__dirname, 'client-admin/index.html'),
         table:  resolve(__dirname, 'client-table/index.html'),
         oz: resolve(__dirname, 'client-oz/index.html'),
-        spectator: resolve(__dirname, 'client-phone/spectator.html'),
+        test: resolve(__dirname, 'client-phone/test.html'),
+        spectator: resolve(__dirname, 'client-spectator/index.html'),
         phone: resolve(__dirname, 'client-phone/index.html'),
         wiimote: resolve(__dirname, 'client-wiimote/index.html'),
       },

@@ -1,3 +1,4 @@
+import type { EmoteMsg } from './emotes.js';
 /**
  * Protocole réseau : messages de la table et de la console Oz vers le serveur, et diffusions du serveur.
  * Liens : server/protocol/gameState.ts, server/net/GameServer.ts, client-shared/net.ts.
@@ -294,6 +295,7 @@ export type ClientMessage =
   | StartSoloMsg
   | RaceSettingsMsg
   | SetThemeMsg
+  | (BaseMsg & { type: 'StartPreset' })
   | StrokeDrawMsg
   | GenerateTrackMsg
   | BeginRaceMsg
@@ -328,4 +330,4 @@ export type ClientMessage =
   | TestToggleMsg;
 
 /** Réunit les états, phases et retours que les interfaces peuvent recevoir du serveur. */
-export type ServerMessage = StateMsg | FeedbackMsg | PhaseChangeMsg | PongMsg | JoinedMsg | JoinRejectedMsg | LeftMsg;
+export type ServerMessage = EmoteMsg | StateMsg | FeedbackMsg | PhaseChangeMsg | PongMsg | JoinedMsg | JoinRejectedMsg | LeftMsg;

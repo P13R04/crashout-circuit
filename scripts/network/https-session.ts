@@ -17,7 +17,7 @@ const cert = fileURLToPath(new URL('./fixtures/localhost-cert.pem', import.meta.
 /** Lance une instance compilée avec un port libre et sans hériter des réglages de séance. */
 function launch(env: NodeJS.ProcessEnv = {}) {
   const child = spawn(process.execPath, ['dist/server/index.js'], {
-    env: { ...process.env, PORT: '0', CRASHOUT_TLS_KEY: undefined,
+    env: { ...process.env, PORT: '0', CRASHOUT_SPECTATORS: '0', CRASHOUT_TLS_KEY: undefined,
       CRASHOUT_TLS_CERT: undefined, CRASHOUT_PUBLIC_URL: undefined, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

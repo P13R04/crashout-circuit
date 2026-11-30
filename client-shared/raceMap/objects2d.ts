@@ -9,6 +9,14 @@ export type CarPose = { pos: Vec2; angle: number };
 /** Dessine les éléments mobiles selon l'état de la course et l'horloge partagée. */
 export function drawObjects2d(ctx: CanvasRenderingContext2D, state: RaceViewState,
   poses: Record<Team, CarPose>, now: number, own?: Team): void {
+  drawRaceObjects2d(ctx, state, now);
+  for (const team of state.soloTest ? ['A'] as const : ['A', 'B'] as const) {
+    drawCar(ctx, poses[team], team, team === own, state.cars[team].disabled);
+  }
+}
+
+/** Dessine les objets indépendamment de la présentation des voitures. */
+export function drawRaceObjects2d(ctx: CanvasRenderingContext2D, state: RaceViewState, now: number): void {
   for (const gate of state.boostGates) {
     const { forward, depth } = boostFrame(gate);
     const far = (p: Vec2) => ({ x: p.x + forward.x * depth, y: p.y + forward.y * depth });
@@ -48,9 +56,6 @@ export function drawObjects2d(ctx: CanvasRenderingContext2D, state: RaceViewStat
     }
   }
   drawPickupsAndStones(ctx, state, now);
-  for (const team of state.soloTest ? ['A'] as const : ['A', 'B'] as const) {
-    drawCar(ctx, poses[team], team, team === own, state.cars[team].disabled);
-  }
 }
 
 /** Dessine les bonus disponibles et les zones d'impact des tirs. */

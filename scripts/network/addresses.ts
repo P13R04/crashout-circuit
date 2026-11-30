@@ -36,17 +36,20 @@ assert.deepEqual(sessionAddresses(3000, 'https', new URL('https://table.example.
   ['https://table.example.test', 'https://192.168.75.9:3000'], 'l’adresse publique passe avant le réseau local');
 
 const base = {
-  port: 3000, protocol: 'http' as const, baseUrls: ['http://192.168.75.9:3000'], secure: false, room: 'HL5B2', spectators: false,
+  port: 3000, protocol: 'http' as const, baseUrls: ['http://192.168.75.9:3000'], secure: false, room: 'HL5B2',
   developerTools: false, soloTest: false, lapsToWin: 3, physicsHz: 60, hostUrl: (origin: string, path = '/') => origin + path,
 };
 const banner = startupLines(base).join('\n');
 assert.equal(banner.match(/http:\/\/\d+\.\d+\.\d+\.\d+:3000\/oz/g)?.length, 1, 'une seule adresse Oz');
 assert.equal(banner.match(/play\?room=HL5B2/g)?.length, 1, 'une seule adresse joueurs');
-assert.ok(!banner.includes('Spectateurs') && !banner.includes('Autres'));
+assert.ok(!banner.includes('Spectateur:') && !banner.includes('Autres'));
 assert.ok(banner.includes('HTTP : capteurs iOS indisponibles'));
-const several = startupLines({ ...base, baseUrls: ['http://192.168.1.20:3000', 'http://10.0.0.4:3000'], spectators: true, secure: true }).join('\n');
-assert.ok(several.includes('http://192.168.1.20:3000/watch?room=HL5B2'));
-assert.equal(several.match(/Autres.*10\.0\.0\.4/g)?.length, 1, 'les autres adresses tiennent sur une ligne');
+const several = startupLines({ ...base, baseUrls: ['http://192.168.1.20:3000', 'http://10.0.0.4:3000'], spectatorUrl: 'http://192.168.1.20:3002', secure: true }).join('\n');
+assert.ok(several.includes('http://192.168.1.20:3002'));
+assert.equal(several.match(/Spectateur:/g)?.length, 1);
+assert.equal(several.match(/Oz:/g)?.length, 1);
+assert.equal(several.match(/Joueurs:/g)?.length, 1);
+assert.ok(!several.includes('10.0.0.4'), 'les adresses secondaires ne répètent pas les liens de démarrage');
 assert.ok(!several.includes('capteurs iOS'));
 assert.ok(startupLines({ ...base, baseUrls: [] }).join('\n').includes('aucune adresse trouvée'));
 console.log('✓ Adresses : cartes virtuelles écartées, adresse principale unique, message de démarrage court');

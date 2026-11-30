@@ -462,7 +462,7 @@ test('the public lobby has only the tutorial and race; test tools require the ho
 /** Vérifie que l’écran de préparation ne montre un QR individuel que pour les postes joués hors de la table. */
 test('the setup screen draws one QR card per phone or Wii seat, the spectator QR, and a start button that waits for them', () => {
   const { view, state, renderer } = scene(); state.phase = 'SETUP';
-  const links = { room: 'ABCDE', base: 'http://192.168.1.20:3000', spectators: true, qr: new Map<string, HTMLCanvasElement>() };
+  const links = { room: 'ABCDE', base: 'http://192.168.1.20:3000', spectator: 'http://192.168.1.20:3002', qr: new Map<string, HTMLCanvasElement>() };
   for (const url of allSetupUrls(links, SEAT_IDS)) links.qr.set(url, canvas() as never);
   renderer.setupLinks = links;
   const text = () => { recordedText = []; renderer.render(view); const seen = recordedText; recordedText = null; return seen; };
@@ -477,7 +477,7 @@ test('the setup screen draws one QR card per phone or Wii seat, the spectator QR
   assert.ok(seen.includes('Manette n° 2') && seen.includes('La LED 2 est allumée dessus.') && !seen.includes('CONNECTER LA MANETTE'), 'the controller number is shown');
   for (const seat of ['A-pilot', 'B-pilot', 'A-copilot'] as const) state.seats[seat] = { taken: true, connected: true }; seen = text();
   assert.ok(!seen.some(t => t.startsWith('En attente :')), 'everyone is connected: the start button is live');
-  renderer.setupLinks = { ...links, spectators: false };
+  renderer.setupLinks = { ...links, spectator: undefined };
   assert.equal(count(text(), 'SPECTATEURS : INACTIF'), 2, 'a server without spectators says so instead of hiding the card');
 });
 /** Vérifie que les repères des postes apparaissent à la création et jamais sur l’accueil. */

@@ -159,7 +159,7 @@ export class NeonVehicles {
   }
 
   /** Affiche la voiture et son réacteur tout en respectant sa chute, ses dégâts et ses effets actifs. */
-  draw(ctx: Ctx, car: Car, time: number, serverNow: number, reduced: boolean, effects: Effect[]): void {
+  draw(ctx: Ctx, car: Pick<Car, 'team' | 'pos' | 'angle' | 'speed' | 'hp' | 'disabled' | 'boostUntil' | 'invulnUntil' | 'stunUntil'>, time: number, serverNow: number, reduced: boolean, effects: Effect[]): void {
     const color = TEAM_COLOR[car.team], boost = car.boostUntil > serverNow;
     const fall = effects.find(/* Retrouve l’animation de chute de cette voiture pour maintenir sa disparition. */ e => e.kind === 'fall' && e.team === car.team && car.disabled);
     if (!car.disabled) this.fallen.delete(car.team);
