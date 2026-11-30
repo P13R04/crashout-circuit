@@ -21,12 +21,14 @@ import * as slingGesture from './actions/slingGesture.js';
 import * as borderPullGesture from './actions/borderPullGesture.js';
 import * as placementTouch from './actions/placementTouch.js';
 import * as mouseSimulation from './actions/mouseSimulation.js';
+import { HybridFork } from './actions/hybridFork.js';
 
 // Réexports : les noms publics gardent leur chemin d’import.
 export { MAX_CONTACTS } from './gestureConstants.js';
 
 /** Classe les contacts de la table et reconnaît les commandes des postes, le dessin, les bonus, les tangibles et la déformation. */
 export class GestureRecognizer {
+  private readonly hybridFork = new HybridFork();
   controls = createControls(/* Transmet les commandes de l’adaptateur commun au lecteur réseau fourni à la reconnaissance. */ msg => this.send(msg));
 
   contacts = new Map<number, Contact>();
@@ -144,13 +146,13 @@ export class GestureRecognizer {
   lastLog = { kind: '', at: 0 };
 
   /** Attribue le nouveau doigt à une commande, un tracé ou un geste libre en respectant les priorités de la partie. */
-  onDown(e: PointerEvent): void { contactDown.onDown(this, e); }
+  onDown(e: PointerEvent): void { contactDown.onDown(this, e); this.hybridFork.sync(this); }
   /** Convertit le contact du navigateur en coordonnées de la table indépendamment de la résolution d’affichage. */
   toLogical(e: PointerEvent): Vec2 { return contactRelease.toLogical(this, e); }
   /** Actualise la direction, le tracé, la pose ou la traction correspondant au doigt déplacé. */
-  onMove(e: PointerEvent): void { contactRelease.onMove(this, e); }
+  onMove(e: PointerEvent): void { contactRelease.onMove(this, e); this.hybridFork.sync(this); }
   /** Relâche la commande ou confirme le geste associé au doigt levé en distinguant une annulation système. */
-  onUp(e: PointerEvent): void { contactRelease.onUp(this, e); }
+  onUp(e: PointerEvent): void { contactRelease.onUp(this, e); this.hybridFork.sync(this); }
   /** Enregistre les points P1 et P2 puis demande leur validation au serveur. */
   placeDividerPoint(p: Vec2): void { mapDrawing.placeDividerPoint(this, p); }
   /** Retrouve l’équipe autorisée à commencer le tracé sur le point touché. */
@@ -170,11 +172,11 @@ export class GestureRecognizer {
   /** Relâche le bouton de réparation seulement lorsque son dernier doigt est retiré. */
   padUp(key: string, id: number): void { pilotControls.padUp(this, key, id); }
   /** Relâche toutes les commandes et efface les gestes locaux lors d’une interruption ou d’un changement d’écran. */
-  releaseAll(): void { pilotControls.releaseAll(this); }
+  releaseAll(): void { this.hybridFork.withdraw(this, true); pilotControls.releaseAll(this); }
   /** Mémorise un contact récent pour accepter les gestes dont les doigts arrivent légèrement décalés. */
   rememberBonusContact(c:Contact): void { bonusEvaluation.rememberBonusContact(this, c); }
   /** Annule les gestes devenus périmés lorsqu’un bonus, une annonce ou une phase change. */
-  syncState(): void { bonusEvaluation.syncState(this); }
+  syncState(): void { bonusEvaluation.syncState(this); this.hybridFork.sync(this); }
   /** Repousse l’examen des contacts pour laisser aux autres doigts le temps de se poser. */
   scheduleEvaluation(): void { bonusEvaluation.scheduleEvaluation(this); }
   /** Vérifie que le geste demandé correspond au bonus partagé actuellement armé. */

@@ -1,5 +1,5 @@
 /**
- * Dessine les retours ponctuels des actions dans les cinq thèmes, notamment les impacts et les transferts de
+ * Dessine les retours ponctuels des actions dans les six thèmes, notamment les impacts et les transferts de
  * bonus.
  * Liens : server/layout.ts, client-table/view.ts, client-table/ui/HUD.ts, client-table/themes/themes.ts,
  * client-table/themes/neon/neon.ts.
@@ -15,7 +15,7 @@ import { glow, NEON, noise } from './neon.js';
 /** Désigne le contexte Canvas 2D partagé par les fonctions de dessin du module. */
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
-/** Dessine les retours ponctuels des actions dans les cinq thèmes, notamment les impacts et les transferts de bonus. */
+/** Dessine les retours ponctuels des actions dans les six thèmes, notamment les impacts et les transferts de bonus. */
 export class NeonEffects {
   /** Dessine les retours d’action encore vivants dans leur couche, notamment le trajet du bonus vers le copilote. */
   draw(ctx: Ctx, view: View, foreground=false): void {

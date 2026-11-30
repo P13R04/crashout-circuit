@@ -3,6 +3,7 @@ import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial, MeshBa
 import type { ThemeId } from '../../server/protocol/theme.js';
 import type { Team } from '../../server/types.js';
 import { CAR_COLORS } from '../raceMap/objects2d.js';
+import { buildRetroKart, RETRO_WHEEL_SCALE } from './retro/retroKart.js';
 
 export class CarModel {
   readonly root = new Group();
@@ -10,7 +11,7 @@ export class CarModel {
   private readonly paint;
   private readonly tires: Group[] = [];
   private readonly designs: Record<ThemeId, Group> = {
-    classic: new Group(), scrap: new Group(), neon: new Group(), toy: new Group(), mayhem: new Group(),
+    classic: new Group(), scrap: new Group(), neon: new Group(), toy: new Group(), mayhem: new Group(), retro: new Group(),
   };
   private readonly color;
 
@@ -52,6 +53,7 @@ export class CarModel {
       this.body.add(axle);
     }
     this.buildVariants(carbon, alloy);
+    buildRetroKart(this.designs.retro, team, this.paint, carbon, alloy);
     this.setTheme('classic');
   }
 
@@ -92,6 +94,11 @@ export class CarModel {
 
   setTheme(theme: ThemeId): void {
     for (const [id, group] of Object.entries(this.designs)) group.visible = id === theme;
+    const scale: [number, number, number] = theme === 'retro' ? RETRO_WHEEL_SCALE : [1, 1, 1];
+    for (const axle of this.tires) {
+      axle.scale.set(...scale);
+      axle.position.y = 5 * scale[1];
+    }
   }
 
   animate(speed: number, disabled: boolean, delta: number): void {

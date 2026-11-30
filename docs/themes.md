@@ -1,6 +1,8 @@
 # Thèmes visuels de Crashout
 
-La table propose cinq ambiances dans **Paramètres → Ambiance**. Les paramètres sont accessibles entre les deux pilotes, à gauche de la table. Ce menu reste accessible sur table tactile et sur ordinateur, dès l’accueil. Le choix s’applique immédiatement à toutes les phases et reste mémorisé dans le navigateur. Néon reste le choix par défaut pour un navigateur sans préférence enregistrée.
+La table propose six ambiances dans **Paramètres → Ambiance**. Les paramètres sont accessibles entre les deux pilotes, à gauche de la table. Ce menu reste accessible sur table tactile et sur ordinateur, dès l’accueil. Le choix s’applique immédiatement à toutes les phases et reste mémorisé dans le navigateur. Néon reste le choix par défaut pour un navigateur sans préférence enregistrée.
+
+Avant la création du circuit, l’écran **Où jouez-vous ?** propose aussi **THÈME ALÉATOIRE** : chaque appui affiche une autre ambiance parmi les six, pour toute la séance, sans l’enregistrer comme préférence du navigateur.
 
 ## Ferraille
 
@@ -33,7 +35,27 @@ Un festival de démolition installé sur un terrain labouré : terrasses improvi
 
 Les soudures produisent des gerbes localisées, la poussière dérive dans le plan de la table et les volutes s’élargissent autour des ateliers. Les impacts projettent davantage d’éclats que dans les autres thèmes. La piste montre des ornières continues, empreintes de pneus, terre agglomérée, accotements labourés et flaques à reflets. Aucun éclair décoratif ne traverse la piste : les arcs des vrais piliers restent lisibles.
 
-Les cinq thèmes gardent **cyan pour A et rose pour B**, avec les mêmes icônes et emplacements. Les accents d’ambiance ne changent ni les règles des bonus, ni la géométrie, ni les dimensions LEGO des tangibles.
+## Rétro 64
+
+Un hommage parodique aux jeux de karts en 3D de la fin des années 1990, au plus près de leur esprit. Tout est dessiné par le code : aucun nom, logo, image ou fichier d’un jeu existant n’est repris. Les personnages restent des **parodies volontairement reconnaissables** de ceux de Nintendo : cela convient à un prototype de cours, mais ils seraient à revoir avant une diffusion publique ou commerciale.
+
+| Personnage | Rôle |
+| --- | --- |
+| Marius, plombier à moustache démesurée et casquette à clé à molette | pilote de l’équipe cyan |
+| Princesse Brioche, couronne surmontée d’une brioche | pilote de l’équipe rose |
+| Champignol, Glouton le dinosaure, le roi Bougon, Gros Bernard le gorille | panneaux, accueil et supporters |
+| Bloc grognon, plante vorace dans son tuyau, râleurs | habitants animés du décor |
+| Père Nimbus, tortue à lunettes sur son nuage | feu de départ près de la ligne (décoratif) |
+
+- **Véhicules** : kart à pneus ballons, moteur et double échappement chromés, large aileron à la couleur de l’équipe, pastille de capot avec un losange pour A et deux barres pour B. Le pilote est attaché à l’équipe. Bouffées, flammes, étincelles et traces de pneus accompagnent la conduite. Le dessin est **1,35 fois plus grand** pour reconnaître le pilote ; la collision (`CAR_RADIUS`) ne change pas, le kart peut donc paraître toucher un obstacle un peu avant l’effet.
+- **Bonus** : boîtes mystère arc-en-ciel. Sur la table, l’icône du bonus reste affichée au centre ; en 3D, le cœur est jaune pour le turbo et violet pour les autres.
+- **Circuit** : bitume gris à gros pixels avec ligne médiane discontinue, bas-côtés de terre, grands vibreurs rouges et blancs, grille de départ, damier à trois rangées et deux poteaux à fanion.
+- **Décor** : pelouse en damier fleurie, gradins de supporters sous auvents bariolés, haies d’arbres boules, barrières de pneus, podium des deux pilotes, château à vitrail, tuyaux, étang et montgolfière. Les panneaux de la moitié haute sont retournés vers les joueurs de ce côté. Sur l’accueil, les six personnages entourent un panneau bleu nuit qui garde le titre lisible.
+- **Vue 3D** : karts et pilotes en volume, château, panneaux, bloc tombant, tuyaux, bosquets, montgolfières et collines à l’horizon. Les créatures plates restent tournées vers la caméra.
+
+Les dessins partagés par la table et la 3D sont dans `client-shared/retroCast/` ; le reste est dans `client-table/themes/retro/` et `client-shared/race3d/retro/`. Les règles des bonus, les tangibles, la physique et les collisions ne changent pas ; les murs et piliers gardent le dessin commun, avec la palette du thème.
+
+Les six thèmes gardent **cyan pour A et rose pour B**, avec les mêmes icônes et emplacements. Les accents d’ambiance ne changent ni les règles des bonus, ni la géométrie, ni les dimensions LEGO des tangibles.
 
 ## Organisation et coût
 
@@ -41,9 +63,9 @@ Les cinq thèmes gardent **cyan pour A et rose pour B**, avec les mêmes icônes
 
 `ScrapBackdrop.ts` prépare trois images 1440 × 810 et trois chemins de conduites une seule fois. `IndustrialMachinery.ts` conserve six images de pièces réutilisables : roue, pignon, turbine, carter, châssis de presse et mâchoire. `IndustrialMotion.ts` calcule leur pose depuis le seul temps visuel, sans simulation accumulée. `IndustrialVapour.ts` prépare une texture de vapeur 256 × 256 et la réutilise pour trois nappes et seize volutes au maximum. Le temps réduit reste fixé à zéro ; la pause fige aussi ces éléments. Le test de cache vérifie qu’aucun nouveau canvas n’est alloué dans 120 images d’animation après la préparation. `ScrapTrack.ts` conserve le tablier et la surface en cache à la résolution du canvas ; seules une nouvelle géométrie ou une nouvelle résolution les reconstruisent. Les chemins de bordure utilisent la même règle de visibilité que Néon : les jonctions ouvertes n’ont pas de barrière lumineuse.
 
-Les cinq thèmes conservent chacun leur cache, préparé à la première utilisation. Une alternance sur une piste inchangée ne le reconstruit pas. Les traînées sont réinitialisées au changement pour éviter de relier des positions éloignées. L’état visuel de chute reste partagé : changer de thème ne fait pas réapparaître un véhicule tombé ; seule sa réparation le réaffiche. Il n’y a ni nouvelle bibliothèque, ni téléchargement d’assets, ni shader ou flou plein écran calculé à chaque image.
+Les six thèmes conservent chacun leur cache, préparé à la première utilisation. Une alternance sur une piste inchangée ne le reconstruit pas. Les traînées sont réinitialisées au changement pour éviter de relier des positions éloignées. L’état visuel de chute reste partagé : changer de thème ne fait pas réapparaître un véhicule tombé ; seule sa réparation le réaffiche. Il n’y a ni nouvelle bibliothèque, ni téléchargement d’assets, ni shader ou flou plein écran calculé à chaque image.
 
-La pause et la préférence de mouvement réduit s’appliquent aux cinq ambiances. Les éléments statiques restent détaillés lorsque le mouvement est réduit.
+La pause et la préférence de mouvement réduit s’appliquent aux six ambiances. Les éléments statiques restent détaillés lorsque le mouvement est réduit.
 
 `CircuitMaterials.ts` prépare de petites textures de matière réutilisées dans les caches. `CircuitTrack.ts` applique les détails à l’union exacte de la route, avec un masque séparé ; ils ne débordent pas dans les croisements. La piste est reconstruite au changement de géométrie ou de résolution.
 
@@ -63,7 +85,7 @@ Une planche comparative en navigateur a servi à vérifier la composition des tr
 
 ## Parcours d’essai
 
-1. Ouvrir **Paramètres → Ambiance**. Parcourir les cinq thèmes pendant la même partie : aucune position, aucun stock et aucun état de tangible ne doivent changer.
+1. Ouvrir **Paramètres → Ambiance**. Parcourir les six thèmes pendant la même partie : aucune position, aucun stock et aucun état de tangible ne doivent changer.
 2. Recharger la page : le choix est conservé. Le menu doit aussi fonctionner depuis l’accueil et la création du circuit, sur écran tactile.
 3. Tracer une boucle puis un huit : observer l’épaisseur, le damier, les jonctions ouvertes et les détails de surface. Étirer une bordure puis attendre son retour : la piste reste visible et les détails suivent sa géométrie.
 4. Conduire les deux équipes, accélérer et déclencher les objets : les couleurs d’équipe, la direction des véhicules et les dangers doivent rester lisibles. Depuis Oz, déplacer/activer/désactiver les tangibles et observer les effets correspondants.

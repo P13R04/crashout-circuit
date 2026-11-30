@@ -203,7 +203,8 @@ export class RaceScene {
     this.road.repaint(this.roadMaterials, theme);
     this.ground.material.map?.dispose();
     const texture = terrainSurface(theme) ?? stipple(look.ground, look.bands);
-    texture.repeat.set(theme === 'toy' ? 19 : 110, theme === 'toy' ? 36 : 105);
+    if (theme === 'retro') texture.repeat.set(48, 48);
+    else texture.repeat.set(theme === 'toy' ? 19 : 110, theme === 'toy' ? 36 : 105);
     this.ground.visible = theme !== 'neon';
     this.ground.position.y = theme === 'scrap' ? -12 : theme === 'toy' ? -6 : 0;
     this.ground.material.map = texture;

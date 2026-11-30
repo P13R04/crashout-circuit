@@ -28,6 +28,7 @@ import { PlayerSeats, isSeatId } from '../rules/session/playerSeats.js';
 import { handlePlayerCommand, releasePlayerControls } from './playerCommands.js';
 import { handleTableSession, handleTableGameplay, releaseTableSteering } from './tableCommands.js';
 import { handleOzCommand } from './ozCommands.js';
+import { HybridSlingshot } from '../rules/gameplay/HybridSlingshot.js';
 
 /** Distingue les droits des connexions de table et de console opérateur. */
 export type ClientRole = 'table' | 'oz' | 'player';
@@ -53,6 +54,7 @@ export class GameServer {
   private state: GameState;
   private readonly playerSeats: PlayerSeats;
   private readonly mobilePads = new Set<SeatId>();
+  private readonly hybridSlingshot: HybridSlingshot;
   private broadcastTrackVersion = -1;
   readonly room = makeRoomCode();
   readonly rules: GameRules;
@@ -78,6 +80,7 @@ export class GameServer {
       broadcastFull: () => this.broadcastFull(),
     };
     this.rules = new GameRules(this.state, host);
+    this.hybridSlingshot = new HybridSlingshot(this.rules);
     this.rules.soloByDefault = this.state.soloTest;
     this.physics = new PhysicsLoop(this.state, this.rules, /* Diffuse le snapshot demandé par la boucle de physique. */ () => this.broadcastTick());
     this.wss.on('connection', this.onConnection.bind(this));
@@ -123,6 +126,7 @@ export class GameServer {
   /** Retire la connexion et relâche uniquement les appuis encore associés à son interface. */
   private onDisconnect(client: ConnectedClient): void {
     this.clients.delete(client);
+    this.hybridSlingshot.disconnect(client.id);
     console.log(`[GameServer] Client disconnected: ${client.role} (total: ${this.clients.size})`);
     if (client.role === 'player') {
       const seat = this.state.soloTest
@@ -158,8 +162,14 @@ export class GameServer {
       return;
     }
     if (client.role === 'table') {
+      if (msg.type === 'SlingshotFork') {
+        this.hybridSlingshot.offer(client.id, msg);
+        return;
+      }
+      this.hybridSlingshot.sync();
       handleTableSession(this.rules, msg);
       handleTableGameplay(this.rules, msg);
+      this.hybridSlingshot.sync();
       if (msg.type === 'SetSeatDevice') this.evictIfOnTable(msg.seat);
       return;
     }
@@ -174,6 +184,20 @@ export class GameServer {
     }
     const seat = this.playerSeats.seatOf(client.id);
     if (!seat) return;
+    if (msg.type === 'PhoneSlingshot') {
+      const previous = this.state.hybridSlingshot?.pouch;
+      this.hybridSlingshot.control(client.id, seat, msg);
+      if (msg.action !== 'aim' && previous !== this.state.hybridSlingshot?.pouch) this.broadcastTick();
+      return;
+    }
+    if (msg.type === 'RemotePlacement') {
+      this.hybridSlingshot.sync();
+      if (!Number.isSafeInteger(msg.requestId) || msg.requestId <= 0) return;
+      const reason = this.rules.placeRemotely(seat, msg.target);
+      this.sendTo(client.ws, { type: 'RemotePlacementResult', t: Date.now(), requestId: msg.requestId,
+        ...(reason ? { ok: false, reason } as const : { ok: true } as const) });
+      return;
+    }
     const held = handlePlayerCommand(this.rules, seat, msg);
     if (msg.type !== 'PadHold' || typeof msg.on !== 'boolean') return;
     if (held) this.mobilePads.add(seat);
@@ -205,6 +229,7 @@ export class GameServer {
     }
     this.sendTo(client.ws, { type: 'Joined', t: now, seat: result.seat, token: result.token });
     if (result.changed) {
+      this.hybridSlingshot.releaseSeat(result.seat);
       this.mobilePads.delete(result.seat);
       releasePlayerControls(this.rules, result.seat);
       this.broadcastTick();
@@ -268,6 +293,7 @@ export class GameServer {
   /** Change la phase et avertit tous les clients de la transition. */
   transitionTo(phase: Phase, data?: unknown): void {
     this.state.phase = phase;
+    this.hybridSlingshot.sync();
     console.log(`[GameServer] Phase → ${phase}`);
     this.broadcast({
       type: 'PhaseChange',
@@ -281,6 +307,7 @@ export class GameServer {
   // Synchronisation : snapshots allégés par tick, géométrie complète lors d’un changement.
   private broadcastTick(): void {
     this.playerSeats.expire(Date.now());
+    this.hybridSlingshot.sync();
     const changed = this.broadcastTrackVersion !== this.state.trackVersion;
     this.broadcast({
       type: 'State',
@@ -292,6 +319,7 @@ export class GameServer {
 
   /** Diffuse un état complet comprenant la géométrie du circuit. */
   broadcastFull(): void {
+    this.hybridSlingshot.sync();
     this.broadcast({ type: 'State', t: Date.now(), state: this.state } satisfies StateMsg);
     this.broadcastTrackVersion = this.state.trackVersion;
   }

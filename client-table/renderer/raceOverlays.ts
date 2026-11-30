@@ -10,6 +10,8 @@ import { TEAM_COLOR, type SlingPreview } from '../view.js';
 import { icon, contacts } from '../ui/icons.js';
 import { themeLook } from '../themes/themes.js';
 import { armedPickup, RESPAWN_COUNTDOWN_MS } from '../../server/rules/armedPickup.js';
+import { forkCenter } from '../../server/rules/gameplay/hybridSlingGeometry.js';
+import { slingshotShot } from '../../server/geometry.js';
 import type { Ctx } from './rendererTypes.js';
 import type { Renderer } from './Renderer.js';
 import { AUDIENCE_SECTOR } from '../../server/protocol/audience.js';
@@ -153,6 +155,11 @@ function drawProjectile(renderer: Renderer, ctx: Ctx, from: Vec2, to: Vec2, laun
  * L’élastique relie les deux appuis à la poche ; les pointillés, la cible et la jauge prévisualisent le tir.
  */
 export function drawSling(renderer: Renderer, ctx: Ctx, state: GameState, sling: SlingPreview | null): void {
+  const hybrid = state.hybridSlingshot;
+  if (hybrid?.pouch) {
+    const { team, anchors, pouch } = hybrid;
+    sling = { team, anchors, pouch, idle: false, shot: slingshotShot(forkCenter(anchors), pouch, state.params) };
+  }
   if (!sling) return;
   const { anchors, pouch, shot, idle } = sling;
   const prm = state.params;

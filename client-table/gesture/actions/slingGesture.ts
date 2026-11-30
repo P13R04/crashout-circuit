@@ -23,7 +23,8 @@ import type { GestureRecognizer } from '../GestureRecognizer.js';
  */
 export function updateSling(recognizer: GestureRecognizer): void {
   const state = recognizer.state;
-  if (!state || state.phase !== 'RACE' || recognizer.pendingPlacement || recognizer.expectedBonus?.kind!=='slingshot' || recognizer.borderPull || recognizer.bonusCommitted) { cancelSling(recognizer); return; }
+  if (!state || state.phase !== 'RACE' || state.hybridSlingshot?.pouch || recognizer.pendingPlacement
+    || recognizer.expectedBonus?.kind!=='slingshot' || recognizer.borderPull || recognizer.bonusCommitted) { cancelSling(recognizer); return; }
 
   if (!recognizer.slingIds) {
     const candidates = recognizer.bonusRecent.filter(c=>!c.consumed&&c.releasedAt===undefined);

@@ -1,6 +1,6 @@
 ---
 name: render-themes
-description: Travaille sur le rendu Canvas de la table, le HUD, les cinq thèmes (Néon, Ferraille, Toy Circuit, F1 Classic, Mayhem), les animations et l'audio. À utiliser pour un défaut visuel, de lisibilité, d'orientation des textes, de performance de rendu ou de son.
+description: Travaille sur le rendu Canvas de la table, le HUD, les six thèmes (Néon, Ferraille, Toy Circuit, F1 Classic, Mayhem, Rétro 64), les animations et l'audio. À utiliser pour un défaut visuel, de lisibilité, d'orientation des textes, de performance de rendu ou de son.
 tools: Read, Grep, Glob, Edit, Write, Bash, mcp__Claude_Browser__navigate, mcp__Claude_Browser__computer, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__resize_window
 model: sonnet
 ---
