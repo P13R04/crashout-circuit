@@ -46,6 +46,7 @@ export function togglePause(rules: GameRules): void {
     if(s.raceDeadline)s.raceDeadline+=delta;
     for (const car of Object.values(s.cars)) {
       for (const key of ['respawnUntil', 'invulnUntil', 'stunUntil', 'ghostUntil', 'slowUntil', 'boostUntil'] as const) car[key] = shift(car[key]);
+      if (car.audience) car.audience.blurUntil = shift(car.audience.blurUntil);
     }
     for (const cd of Object.values(s.cooldowns)) { cd.ghost = shift(cd.ghost); cd.destroy = shift(cd.destroy); }
     for (const wall of s.walls) { wall.disabledUntil = shift(wall.disabledUntil); if (wall.expiresAt) wall.expiresAt = shift(wall.expiresAt); }

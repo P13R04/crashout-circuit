@@ -1,10 +1,10 @@
 /** Rend une seule scène WebGL à travers les différents cadrages de course. */
 import { AmbientLight, BoxGeometry, Color, DirectionalLight, Fog, Mesh, MeshBasicMaterial,
-  Group, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three';
+  Group, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from 'three';
 import type { Material, Texture } from 'three';
 import type { RaceViewState } from '../../server/protocol/raceView.js';
 import type { ThemeId } from '../../server/protocol/theme.js';
-import type { Team, TrackGeometry } from '../../server/types.js';
+import type { Team, TrackGeometry, Vec2 } from '../../server/types.js';
 import type { CarPose } from '../raceMap/objects2d.js';
 import { CarModel } from './carModel.js';
 import { COCKPIT_FOG, shotFor, type CameraMode, type CameraShot } from './cameras.js';
@@ -29,6 +29,7 @@ export class RaceScene {
   private version = -1;
   private readonly objects = new RaceObjects();
   private readonly car = { A: new CarModel('A'), B: new CarModel('B') };
+  private readonly projected = new Vector3();
   private readonly cockpitFog = new Fog(LOOKS.classic.fog, COCKPIT_FOG.near, COCKPIT_FOG.far);
   private readonly nose = new Group();
   private readonly nosePaint = new MeshBasicMaterial({ color: 0x203e43, fog: false });
@@ -95,6 +96,19 @@ export class RaceScene {
     if (pulse) pulse.offset.x = reduced || this.slow ? 0 : (now / 1450) % 1;
     this.renderer.render(this.scene, this.camera);
     return true;
+  }
+
+  /** Position à l'écran au-dessus de la voiture visée ou du capot en vue embarquée. */
+  projectCar(team: Team): Vec2 | null {
+    const car = this.car[team].root;
+    const point = this.projected;
+    if (car.visible) point.set(car.position.x, car.position.y + 18, car.position.z);
+    else if (this.nose.visible && this.previousTeam === team) {
+      point.set(0, -2.4, -6.6).applyMatrix4(this.camera.matrixWorld);
+    } else return null;
+    point.project(this.camera);
+    if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || Math.abs(point.z) > 1) return null;
+    return { x: (point.x + 1) * this.canvas.clientWidth / 2, y: (1 - point.y) * this.canvas.clientHeight / 2 };
   }
 
   /** Les caméras embarquées lissent le cap, la caméra libre fournit sa propre pose. */

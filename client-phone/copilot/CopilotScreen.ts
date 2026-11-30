@@ -41,7 +41,12 @@ export class CopilotScreen {
     const car = state.cars[team];
     const canPlay = this.session.canPlay && state.phase === 'RACE' && !document.hidden;
     const armed = armedPickup(state);
-    const ready = canPlay && !!car.heldItem && !armed && !state.tangiblePlacement;
+    const now = this.session.sync.now();
+    const audienceBoost = !!car.audience?.boostExpiries.length && !car.disabled
+      && car.respawnUntil <= now && car.boostUntil <= now;
+    const ready = canPlay && !state.tangiblePlacement && (audienceBoost || (!!car.heldItem && !armed));
+    const powerLabel = audienceBoost ? 'Activer le boost du public' : 'Armer le bonus';
+    if (this.power.textContent !== powerLabel) this.power.textContent = powerLabel;
     if (ready && !this.ready) navigator.vibrate?.(45);
     this.ready = ready;
     this.power.disabled = !ready;

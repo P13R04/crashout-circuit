@@ -4,6 +4,7 @@
  * Réexporté par server/types.ts, qui reste le point d'import unique des types partagés.
  */
 import type { ThemeId } from './theme.js';
+import type { AudienceCarEffects } from './audience.js';
 import type { TangibleId } from '../tangibles/tangibles.js';
 
 /** Représente une position ou un vecteur à deux coordonnées. */
@@ -72,6 +73,7 @@ export interface Car {
   slowUntil: number;     // arc slow-down expiry
   boostUntil: number;    // boost gate effect expiry
   boostK: number;        // boost intensity factor of the active boost
+  audience?: AudienceCarEffects;
 }
 
 /** Décrit le volume de collision d’un mur et sa désactivation éventuelle. */

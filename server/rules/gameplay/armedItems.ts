@@ -11,12 +11,14 @@ import { dist, slingshotShot } from '../../geometry.js';
 import { nearestStationTeam } from '../../layout.js';
 import { CAR_RADIUS, clamp } from '../session/rulesBasics.js';
 import type { GameRules } from '../GameRules.js';
+import { activateAudienceBoost } from './audienceEffects.js';
 
 /** Arme le stock du copilote si aucun autre bonus ne réserve déjà le geste partagé. */
 // POWER arme le stock du copilote ; la réservation commune est dans armedPickup.ts.
 export function onPower(rules: GameRules, team: Team, _msg?: PowerMsg): void {
-  if (rules.state.phase !== 'RACE' || rules.state.tangiblePlacement || armedPickup(rules.state)) return;
+  if (rules.state.phase !== 'RACE' || rules.state.tangiblePlacement) return;
   const car = rules.state.cars[team];
+  if (activateAudienceBoost(rules, car, rules.now) || armedPickup(rules.state)) return;
   if (car.heldItem !== null && !car.itemArmed) {
     car.itemArmed = true;
     car.itemArmVersion++;

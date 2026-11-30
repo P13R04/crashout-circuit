@@ -24,6 +24,7 @@ export class PilotViewport {
   private readonly info = document.createElement('div');
   private readonly hp = document.createElement('progress');
   private readonly status = document.createElement('p');
+  private readonly interference = document.createElement('div');
   private readonly frames = new RaceFrames();
   private readonly peripheral = new PeripheralView();
   private raf = 0;
@@ -54,7 +55,10 @@ export class PilotViewport {
     hud.className = 'pilot-hud';
     hud.append(this.info, this.hp, this.view, this.mapOptions);
     this.status.classList.add('pilot-race-status');
-    this.root.append(this.canvas, this.scene.canvas, hud, this.status);
+    this.interference.className = 'pilot-interference';
+    this.interference.hidden = true;
+    this.interference.setAttribute('aria-hidden', 'true');
+    this.root.append(this.canvas, this.scene.canvas, this.interference, hud, this.status);
     let saved: string | null = null;
     try { saved = sessionStorage.getItem('crashout-pilot-view'); } catch { /* Préférence facultative. */ }
     this.switchView(saved === 'map' || saved === 'chase' || saved === 'cockpit' ? saved : 'cockpit');
@@ -94,6 +98,8 @@ export class PilotViewport {
     this.raf = requestAnimationFrame(this.draw);
     if (!this.state?.track || this.root.hidden || document.hidden) return;
     const now = this.state.phase === 'PAUSED' ? this.state.pausedAt : this.now();
+    const effects = this.state.cars[this.team].audience;
+    this.interference.hidden = this.state.phase !== 'RACE' || (effects?.blurUntil ?? 0) <= now;
     const poses = this.reducedMotion.matches ? this.state.cars : this.frames.poses(now);
     this.canvas.hidden = this.mode !== 'map'
       && this.scene.draw(this.state, poses, this.mode, this.team, now, this.reducedMotion.matches);
@@ -120,6 +126,13 @@ export class PilotViewport {
       : car.respawnUntil > now ? `◉  Reprise dans ${Math.ceil((car.respawnUntil - now) / 1000)} s`
       : this.state.repairProgress[this.team] > 0 ? '✚  Réparation en cours'
       : now < this.state.sessionStartAt && !this.state.tutorial ? '◉  Départ imminent' : '';
-    if (this.status.textContent !== status) this.status.textContent = status;
+    const effect = car.audience;
+    const audience = !this.interference.hidden ? 'Brouillage du public'
+      : effect?.challenge === 'clean' ? 'Défi du public · secteur sans choc'
+      : effect?.challenge === 'hit' ? 'Défi du public · manqué'
+      : effect?.blurPending ? 'Brouillage au prochain repère'
+      : effect?.challenges ? 'Défi du public au prochain secteur' : '';
+    const message = status || audience;
+    if (this.status.textContent !== message) this.status.textContent = message;
   }
 }

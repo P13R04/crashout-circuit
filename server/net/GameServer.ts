@@ -41,6 +41,7 @@ interface ConnectedClient {
 
 /** Regroupe les options de démarrage qui autorisent ou masquent les outils de développement. */
 export interface GameServerOptions {
+  onFeedback?: (message: FeedbackMsg) => void;
   developerTools?: boolean;
   soloTest?: boolean;
 }
@@ -66,8 +67,11 @@ export class GameServer {
     this.state.soloTest = options.soloTest === true;
     const host: RulesHost = {
       /** Diffuse le retour d’action avec son équipe et le type de bonus lorsqu’il est connu. */
-      feedback: (kind, x, y, team, itemKind) =>
-        this.broadcast({ type: 'Feedback', t: Date.now(), kind, x, y, team, ...(itemKind?{itemKind}:{}) } satisfies FeedbackMsg),
+      feedback: (kind, x, y, team, itemKind) => {
+        const message: FeedbackMsg = { type: 'Feedback', t: Date.now(), kind, x, y, team, ...(itemKind ? { itemKind } : {}) };
+        this.broadcast(kind === 'wallHit' ? { ...message, kind: 'hit' } : message);
+        options.onFeedback?.(message);
+      },
       /** Transmet le changement de phase demandé par les règles à la diffusion réseau. */
       transition: (phase, data) => this.transitionTo(phase, data),
       /** Diffuse un état complet comprenant la géométrie du circuit. */

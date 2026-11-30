@@ -2,26 +2,12 @@
  * Panneau d'émotes spectateur façon chat Twitch en mode émote seule, avec choix de cible et fil en direct.
  * Liens : server/protocol/emotes.ts, server/types.ts, client-spectator/spectatorState.ts.
  */
-import { EMOTES, type EmoteId, type EmoteTarget } from '../../server/protocol/emotes.js';
-import type { EmoteMsg } from '../../server/protocol/emotes.js';
+import { EMOTES, type EmoteId, type EmoteMsg } from '../../server/protocol/emotes.js';
+import type { Team } from '../../server/types.js';
 
-const TARGET_CHIPS: readonly { target: EmoteTarget; label: string; team: 'A' | 'B' }[] = [
-  { target: 'A', label: 'Éq. Cyan', team: 'A' },
-  { target: 'A-pilot', label: 'Pil. Cyan', team: 'A' },
-  { target: 'A-copilot', label: 'Cop. Cyan', team: 'A' },
-  { target: 'B', label: 'Éq. Rose', team: 'B' },
-  { target: 'B-pilot', label: 'Pil. Rose', team: 'B' },
-  { target: 'B-copilot', label: 'Cop. Rose', team: 'B' },
-];
-
-const TARGET_NAMES: Record<EmoteTarget, string> = {
-  A: 'Équipe Cyan',
-  'A-pilot': 'Pilote Cyan',
-  'A-copilot': 'Copilote Cyan',
-  B: 'Équipe Rose',
-  'B-pilot': 'Pilote Rose',
-  'B-copilot': 'Copilote Rose',
-};
+const TEAMS = ['A', 'B'] as const;
+const TARGET_NAMES: Record<Team, string> = { A: 'Voiture Cyan', B: 'Voiture Rose' };
+const MAX_FEED_ITEMS = 5;
 
 const EMOTE_NAMES: Record<EmoteId, string> = {
   fire: 'Feu',
@@ -42,34 +28,31 @@ export class EmoteDock {
   private readonly gridEl = document.getElementById('emote-grid')!;
   private readonly feedEl = document.getElementById('emote-feed')!;
   private readonly statusEl = document.getElementById('emote-cooldown')!;
-  private readonly targetButtons = new Map<EmoteTarget, HTMLButtonElement>();
+  private readonly targetButtons = new Map<Team, HTMLButtonElement>();
   private readonly emoteButtons: HTMLButtonElement[] = [];
 
-  private currentTarget: EmoteTarget = 'A';
+  private currentTarget: Team = 'A';
   private connected = false;
   private refusedUntil = 0;
   private tokens = 3;
   private updatedAt = performance.now();
 
-  constructor(private readonly onSend: (emote: EmoteId, target: EmoteTarget) => void) {
-    if (matchMedia('(max-width: 820px)').matches) {
-      this.dock.classList.add('collapsed');
-      this.toggleBtn.setAttribute('aria-expanded', 'false');
-    }
+  constructor(private readonly onSend: (emote: EmoteId, target: Team) => void) {
     this.toggleBtn.addEventListener('click', () => {
       const collapsed = this.dock.classList.toggle('collapsed');
       this.toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      if (!collapsed) this.feedEl.scrollTop = this.feedEl.scrollHeight;
     });
 
-    for (const chip of TARGET_CHIPS) {
+    for (const team of TEAMS) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'target-chip';
-      btn.dataset.team = chip.team;
-      btn.textContent = chip.label;
-      btn.addEventListener('click', () => this.setTarget(chip.target));
+      btn.dataset.team = team;
+      btn.textContent = TARGET_NAMES[team];
+      btn.addEventListener('click', () => this.setTarget(team));
       this.targetsEl.append(btn);
-      this.targetButtons.set(chip.target, btn);
+      this.targetButtons.set(team, btn);
     }
 
     for (const [id, symbol] of Object.entries(EMOTES) as [EmoteId, string][]) {
@@ -87,7 +70,7 @@ export class EmoteDock {
   }
 
   /** Change le destinataire affiché des prochaines émotes. */
-  setTarget(target: EmoteTarget): void {
+  setTarget(target: Team): void {
     this.currentTarget = target;
     for (const [key, btn] of this.targetButtons) {
       const active = key === target;
@@ -98,8 +81,8 @@ export class EmoteDock {
 
   /** Masque les cibles de l'équipe rose lors d'un essai solo. */
   setSolo(solo: boolean): void {
-    for (const [target, button] of this.targetButtons) button.hidden = solo && target.startsWith('B');
-    if (solo && this.currentTarget.startsWith('B')) this.setTarget('A');
+    this.targetButtons.get('B')!.hidden = solo;
+    if (solo && this.currentTarget === 'B') this.setTarget('A');
   }
 
   showRefusal(): void { this.refusedUntil = performance.now() + 1500; }
@@ -108,16 +91,17 @@ export class EmoteDock {
   pushFeed(msg: EmoteMsg): void {
     const row = document.createElement('div');
     row.className = 'feed-item';
-    row.dataset.team = msg.target.startsWith('A') ? 'A' : 'B';
+    const team = msg.target.startsWith('A') ? 'A' : 'B';
+    row.dataset.team = team;
     const icon = document.createElement('span');
     icon.className = 'feed-emoji';
     icon.textContent = EMOTES[msg.emote];
     const dest = document.createElement('span');
     dest.className = 'feed-target';
-    dest.textContent = `→ ${TARGET_NAMES[msg.target]}`;
+    dest.textContent = TARGET_NAMES[team];
     row.append(icon, dest);
     this.feedEl.append(row);
-    while (this.feedEl.childElementCount > 10) this.feedEl.firstElementChild?.remove();
+    if (this.feedEl.childElementCount > MAX_FEED_ITEMS) this.feedEl.firstElementChild?.remove();
     this.feedEl.scrollTop = this.feedEl.scrollHeight;
   }
 
@@ -131,7 +115,7 @@ export class EmoteDock {
     if (!connected) this.statusEl.textContent = 'Hors ligne';
     else if (now < this.refusedUntil) this.statusEl.textContent = 'Envoi refusé';
     else if (this.tokens < 1) this.statusEl.textContent = 'Recharge…';
-    else this.statusEl.textContent = `${Math.floor(this.tokens)}/3 prêtes`;
+    else this.statusEl.textContent = '';
   }
 
   /** Vérifie la disponibilité locale puis transmet la demande d'émote au serveur. */

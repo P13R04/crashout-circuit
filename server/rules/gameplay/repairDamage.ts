@@ -8,6 +8,7 @@ import { RESPAWN_COUNTDOWN_MS } from '../armedPickup.js';
 import { config } from '../../config.js';
 import { TEAMS } from '../session/rulesBasics.js';
 import type { GameRules } from '../GameRules.js';
+import { interruptAudienceChallenge } from './audienceEffects.js';
 
 /** Met à jour l’appui de réparation du poste et le transmet au tutoriel si nécessaire. */
 export function onPadHold(rules: GameRules, msg: PadHoldMsg): void {
@@ -82,6 +83,7 @@ export function respawnAtCheckpoint(rules: GameRules, car: Car): void {
 /** Applique les dégâts autorisés et immobilise la voiture lorsque sa santé atteint zéro. */
 export function damage(rules: GameRules, car: Car, amount: number, now: number,feedback='hit'): void {
   if (car.disabled || rules.state.testMode.invincible) return;
+  interruptAudienceChallenge(car);
   if (rules.state.tutorial) amount = 0; // lessons show the hit, never its cost
   car.hp = Math.max(0, car.hp - amount);
   rules.host.feedback(feedback, car.pos.x, car.pos.y, car.team);
@@ -98,6 +100,7 @@ export function damage(rules: GameRules, car: Car, amount: number, now: number,f
 export function fallOffTrack(rules: GameRules, team: Team, now: number): void {
   const car = rules.state.cars[team];
   if (car.disabled) return;
+  interruptAudienceChallenge(car);
   if (rules.state.testMode.invincible || rules.state.tutorial) {
     // Invincible: the fall costs nothing, the car is simply put back on the track
     respawnAtCheckpoint(rules, car);

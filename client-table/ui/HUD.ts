@@ -174,12 +174,20 @@ export class HUD {
   private drawCopilot(ctx: Ctx, panel: PanelLayout, state: GameState, view: View, now: number): void {
     const look=themeLook(view.theme),car=state.cars[panel.team],color=TEAM_COLOR[panel.team],armed=car.itemArmed&&!!car.heldItem,b=POWER_BTN_LOCAL;
     const locked=!!armedPickup(state)&&!armed;
-    const ink=armed?NEON.gold:car.heldItem&&!locked?color:'#586078';
-    if(car.heldItem)glow(ctx,b.x,b.y,52,ink,armed?.25:.12);
-    ctx.fillStyle=armed?'#ffce661f':car.heldItem?color+'24':look.button;
+    const publicBoost = !!car.audience?.boostExpiries.length && !car.disabled && car.respawnUntil <= now && car.boostUntil <= now;
+    const ink=armed||publicBoost?NEON.gold:car.heldItem&&!locked?color:'#586078';
+    if(car.heldItem||publicBoost)glow(ctx,b.x,b.y,52,ink,armed?.25:.12);
+    ctx.fillStyle=armed||publicBoost?'#ffce661f':car.heldItem?color+'24':look.button;
     ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
     if(view.theme==='toy'){ctx.strokeStyle='#ffffff25';ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y-2,b.r-5,Math.PI,Math.PI*1.8);ctx.stroke();}
     ring(ctx,b.x,b.y,b.r,1,ink,armed?4:2);icon(ctx,'power',b.x,b.y,30,ink);
+    if (publicBoost) {
+      ctx.fillStyle = NEON.gold;
+      ctx.font = '700 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('BOOST PUBLIC', b.x, b.y - b.r - 10);
+    }
     if(car.heldItem){
       drawItemIcon(ctx,car.heldItem,ITEM_SLOT_LOCAL.x,ITEM_SLOT_LOCAL.y,12,ink);
       ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,-30);ctx.lineTo(b.x,-25);ctx.stroke();

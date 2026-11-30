@@ -10,68 +10,60 @@
   <body>
     <canvas hidden id="spectator-canvas" aria-label="Vue spectateur Crashout Circuit"></canvas>
 
+    <section id="race-screen" data-kind="wait" role="status" aria-atomic="true">
+      <div class="race-screen-content"><h1>Connexion…</h1><p hidden></p></div>
+    </section>
+
     <div class="hud-overlay">
       <header id="top-bar" class="panel">
-        <div class="scoreboard">
-          <div class="team-card cyan">
-            <div>
-              <div class="team-tag">◆ CYAN</div>
-              <div class="hp-track"><div id="team-a-hp" class="hp-fill"></div></div>
-            </div>
-            <div class="team-stats">
-              <strong id="team-a-lap">Tour 1/3</strong>
-              <span id="team-a-speed">0 px/s</span>
-            </div>
-          </div>
-
-          <div class="match-center">
-            <div id="phase-label">ACCUEIL</div>
-            <div id="timer-label"></div>
-          </div>
-
-          <div class="team-card rose">
-            <div>
-              <div class="team-tag">● ROSE</div>
-              <div class="hp-track"><div id="team-b-hp" class="hp-fill"></div></div>
-            </div>
-            <div class="team-stats">
-              <strong id="team-b-lap">Tour 1/3</strong>
-              <span id="team-b-speed">0 px/s</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="top-actions">
-          <button type="button" id="btn-recenter" hidden>Recentrer</button>
-          <select id="theme-select" aria-label="Ambiance visuelle"></select>
-          <span id="conn-pill" role="status">CONNEXION</span>
+        <div class="scoreboard" aria-label="Tours des équipes">
+          <div class="team-card cyan"><span class="team-tag">Cyan</span><strong id="team-a-lap">Tour —</strong></div>
+          <div class="team-card rose" id="team-b-card"><span class="team-tag">Rose</span><strong id="team-b-lap">Tour —</strong></div>
         </div>
       </header>
 
-      <nav id="camera-bar" class="panel" aria-label="Choix de caméra">
-        <button type="button" class="cam-btn" data-cam-mode="plan">🗺️ Plan</button>
-        <button type="button" class="cam-btn" data-cam-mode="pov" data-cam-team="A">👀 POV Cyan</button>
-        <button type="button" class="cam-btn" data-cam-mode="tps" data-cam-team="A">🏎️ TPS Cyan</button>
-        <button type="button" class="cam-btn" data-cam-mode="pov" data-cam-team="B">👀 POV Rose</button>
-        <button type="button" class="cam-btn" data-cam-mode="tps" data-cam-team="B">🏎️ TPS Rose</button>
-        <button type="button" class="cam-btn" data-cam-mode="free">Libre 3D</button>
-        <button type="button" class="cam-btn active" data-cam-mode="travelling">Travelling</button>
-        <button type="button" class="cam-btn" data-cam-mode="overview">Circuit 3D</button>
-        <span id="cam-hint" role="status"></span>
-      </nav>
+      <div class="spectator-sidebar">
+        <details id="camera-menu">
+          <summary class="panel" title="Caméras (← / →)" aria-label="Afficher les caméras"><span aria-hidden="true">&#128065;&#65038;</span></summary>
+          <nav id="camera-bar" class="panel" aria-label="Choix de caméra">
+            <button type="button" class="cam-btn active" data-cam-mode="director">Réalisation auto</button>
+            <button type="button" class="cam-btn" data-cam-mode="plan">🗺️ Plan</button>
+            <button type="button" class="cam-btn" data-cam-mode="pov" data-cam-team="A">👀 POV Cyan</button>
+            <button type="button" class="cam-btn" data-cam-mode="tps" data-cam-team="A">🏎️ TPS Cyan</button>
+            <button type="button" class="cam-btn" data-cam-mode="pov" data-cam-team="B">👀 POV Rose</button>
+            <button type="button" class="cam-btn" data-cam-mode="tps" data-cam-team="B">🏎️ TPS Rose</button>
+            <button type="button" class="cam-btn" data-cam-mode="free">Libre 3D</button>
+            <button type="button" class="cam-btn" data-cam-mode="travelling">Travelling</button>
+            <button type="button" class="cam-btn" data-cam-mode="overview">Circuit 3D</button>
+            <button type="button" id="btn-recenter" hidden>Recentrer la caméra</button>
+            <span id="cam-hint" role="status"></span>
+          </nav>
+        </details>
 
-      <aside id="emote-dock" class="panel" aria-label="Chat émotes spectateur">
-        <div class="dock-head">
-          <strong>Chat Émotes</strong>
-          <span id="emote-cooldown">3/3 prêtes</span>
-          <button type="button" id="emote-toggle" aria-expanded="true" title="Réduire ou ouvrir le chat">▾</button>
+        <aside id="emote-dock" class="panel collapsed" aria-label="Chat émotes spectateur">
+          <div class="dock-head">
+            <strong>Chat Émotes</strong>
+            <span id="emote-cooldown"></span>
+            <button type="button" id="emote-toggle" aria-expanded="false" aria-controls="emote-body" aria-label="Afficher ou réduire le chat"><span aria-hidden="true">▾</span></button>
+          </div>
+          <div id="emote-body">
+            <div id="emote-feed" aria-live="polite"></div>
+            <div id="emote-targets" role="group" aria-label="Voiture ciblée"></div>
+            <div id="emote-grid" role="group" aria-label="Émotes disponibles"></div>
+          </div>
+        </aside>
+      </div>
+      <output id="director-caption" role="status" hidden></output>
+      <aside id="audience-vote" class="panel" aria-labelledby="audience-title" hidden>
+        <div class="audience-heading">
+          <strong id="audience-title">Vote du public</strong>
+          <time id="audience-timer"></time>
         </div>
-        <div id="emote-body">
-          <div id="emote-feed" aria-live="polite"></div>
-          <div id="emote-targets" role="group" aria-label="Destinataire de l'émote"></div>
-          <div id="emote-grid" role="group" aria-label="Émotes disponibles"></div>
-        </div>
+        <div id="audience-options" role="group" aria-label="Événement de course"></div>
+        <p id="audience-result" role="status"></p>
+        <p id="audience-error" role="status"></p>
       </aside>
+      <select id="theme-select" class="panel" aria-label="Thème visuel de la course"></select>
     </div>
 
     <script type="module" src="./main.ts"></script>

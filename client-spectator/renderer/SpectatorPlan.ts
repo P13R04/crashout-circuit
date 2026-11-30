@@ -47,10 +47,42 @@ export class SpectatorPlan {
     ctx.fillRect(0, 0, camera.width, camera.height);
     ctx.save();
     ctx.translate(camera.width / 2, camera.height / 2);
+    ctx.rotate(camera.rotation);
     ctx.scale(camera.scale, camera.scale);
     ctx.translate(-camera.center.x, -camera.center.y);
     ctx.drawImage(this.layer, 0, 0);
     this.drawCars(ctx, state, poses, now, time, reduced, hovered);
+    ctx.restore();
+  }
+
+  /** Dessine les tracés validés sur une carte centrée, au fur et à mesure de la préparation. */
+  drawDraft(ctx: CanvasRenderingContext2D, state: RaceViewState, width: number, height: number): void {
+    const { logicalWidth, logicalHeight } = state.params;
+    const scale = .9 * Math.min(width / logicalWidth, height / logicalHeight);
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-logicalWidth / 2, -logicalHeight / 2);
+    ctx.fillStyle = themeLook(state.theme).bottom;
+    ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 8;
+    for (const team of ['A', 'B'] as const) {
+      const points = state.draft?.strokes[team];
+      if (!points?.length) continue;
+      ctx.strokeStyle = TEAM_COLOR[team];
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (const point of points) ctx.lineTo(point.x, point.y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e7f4f8';
+    for (const anchor of state.draft?.anchors ?? []) {
+      ctx.beginPath();
+      ctx.arc(anchor.x, anchor.y, 12, 0, 2 * Math.PI);
+      ctx.fill();
+    }
     ctx.restore();
   }
 

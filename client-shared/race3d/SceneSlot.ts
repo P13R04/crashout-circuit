@@ -1,6 +1,6 @@
 /** Charge le moteur à la demande et rend la vue 2D disponible si WebGL est perdu. */
 import type { RaceViewState } from '../../server/protocol/raceView.js';
-import type { Team } from '../../server/types.js';
+import type { Team, Vec2 } from '../../server/types.js';
 import type { CarPose } from '../raceMap/objects2d.js';
 import type { CameraMode, CameraShot } from './cameras.js';
 import type { RaceScene } from './RaceScene.js';
@@ -46,6 +46,9 @@ export class SceneSlot {
   }
 
   hide(): void { this.canvas.hidden = true; }
+
+  /** Projette une voiture dans le dernier cadrage affiché. */
+  projectCar = (team: Team): Vec2 | null => this.scene?.projectCar(team) ?? null;
 
   close(): void {
     this.closed = true;

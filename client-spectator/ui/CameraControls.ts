@@ -13,39 +13,17 @@ export interface CameraUiCallbacks {
   onThemeChange(theme: ThemeId | null): void;
 }
 
-const PHASE_LABEL: Record<string, string> = {
-  LOBBY: 'ACCUEIL',
-  SETUP: 'PRÉPARATION',
-  MAP: 'CRÉATION',
-  READY: 'PRÊT',
-  RACE: 'EN COURSE',
-  PAUSED: 'PAUSE',
-  RESULT: 'ARRIVÉE',
-};
-
 /** Synchronise les boutons de caméra, le score des deux équipes et les aides visuelles. */
 export class CameraControlsUI {
+  private readonly menu = document.querySelector<HTMLDetailsElement>('#camera-menu')!;
   private readonly buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-cam-mode]')];
   private readonly recenter = document.getElementById('btn-recenter') as HTMLButtonElement;
   private readonly themeSelect = document.getElementById('theme-select') as HTMLSelectElement;
   private readonly hintEl = document.getElementById('cam-hint')!;
-  private readonly statusEl = document.getElementById('conn-pill')!;
-  private readonly phaseEl = document.getElementById('phase-label')!;
-  private readonly timerEl = document.getElementById('timer-label')!;
-  private readonly teamMeta = {
-    A: {
-      lap: document.getElementById('team-a-lap')!,
-      hp: document.getElementById('team-a-hp') as HTMLElement,
-      speed: document.getElementById('team-a-speed')!,
-    },
-    B: {
-      lap: document.getElementById('team-b-lap')!,
-      hp: document.getElementById('team-b-hp') as HTMLElement,
-      speed: document.getElementById('team-b-speed')!,
-    },
-  };
+  private readonly roseCard = document.getElementById('team-b-card')!;
+  private readonly laps = { A: document.getElementById('team-a-lap')!, B: document.getElementById('team-b-lap')! };
 
-  constructor(callbacks: CameraUiCallbacks, initialTheme: ThemeId | null) {
+  constructor(private readonly callbacks: CameraUiCallbacks, initialTheme: ThemeId | null) {
     this.themeSelect.add(new Option('Ambiance de la course', ''));
     for (const theme of THEMES) {
       const opt = document.createElement('option');
@@ -59,11 +37,26 @@ export class CameraControlsUI {
 
     for (const btn of this.buttons) {
       btn.addEventListener('click', () => {
-        const mode = btn.dataset.camMode as CameraMode;
-        const team = btn.dataset.camTeam as Team | undefined;
-        callbacks.onSelectCamera(mode, team);
+        this.selectButton(btn);
+        this.menu.open = false;
+        this.menu.querySelector('summary')?.focus();
       });
     }
+  }
+
+  /** Parcourt les vues disponibles dans l'ordre du menu, en boucle. */
+  step(direction: -1 | 1): void {
+    const available = this.buttons.filter(btn => !btn.disabled);
+    if (!available.length) return;
+    const current = available.findIndex(btn => btn.getAttribute('aria-pressed') === 'true');
+    const next = current < 0 ? (direction === 1 ? 0 : available.length - 1)
+      : (current + direction + available.length) % available.length;
+    this.selectButton(available[next]);
+  }
+
+  /** Transmet la vue et l'équipe associées au bouton. */
+  private selectButton(btn: HTMLButtonElement): void {
+    this.callbacks.onSelectCamera(btn.dataset.camMode as CameraMode, btn.dataset.camTeam as Team | undefined);
   }
 
   /** Indique le thème appliqué, y compris quand il suit le choix de la table. */
@@ -76,8 +69,6 @@ export class CameraControlsUI {
 
   /** Met à jour le bandeau HTML à partir de l'état courant sans recréer le DOM. */
   sync(view: SpectatorView): void {
-    this.statusEl.textContent = view.status;
-    this.statusEl.classList.toggle('online', view.connected);
     this.recenter.hidden = view.mode !== 'free';
 
     for (const btn of this.buttons) {
@@ -90,40 +81,16 @@ export class CameraControlsUI {
       btn.setAttribute('aria-pressed', String(active));
     }
 
-    const s = view.state;
-    if (!s) {
-      this.phaseEl.textContent = 'CONNEXION';
-      this.timerEl.textContent = '';
-      this.hintEl.textContent = 'En attente de la partie…';
-      return;
-    }
-
-    this.phaseEl.textContent = s.phase === 'RESULT' && s.winner
-      ? s.winner === 'draw' ? 'ÉGALITÉ' : s.winner === 'A' ? 'VICTOIRE CYAN' : 'VICTOIRE ROSE'
-      : PHASE_LABEL[s.phase] ?? s.phase;
-    this.timerEl.textContent = this.formatClock(view);
     const hint = this.hintText(view);
     if (this.hintEl.textContent !== hint) this.hintEl.textContent = hint;
 
+    const state = view.state;
+    this.roseCard.hidden = state?.soloTest === true;
     for (const team of ['A', 'B'] as const) {
-      const car = s.cars[team];
-      const lapShown = Math.min(s.params.lapsToWin, car.lap + 1);
-      this.teamMeta[team].lap.textContent = `Tour ${lapShown}/${s.params.lapsToWin}`;
-      this.teamMeta[team].hp.style.width = `${Math.max(0, Math.min(100, 100 * car.hp / s.params.hpMax))}%`;
-      this.teamMeta[team].speed.textContent = car.disabled ? 'Panne' : `${Math.round(Math.abs(car.speed))} px/s`;
+      const lap = state?.track ? Math.min(state.params.lapsToWin, state.cars[team].lap + 1) : 0;
+      const label = lap && state ? `Tour ${lap}/${state.params.lapsToWin}` : 'Tour —';
+      if (this.laps[team].textContent !== label) this.laps[team].textContent = label;
     }
-  }
-
-  /** Calcule le temps restant affiché lorsque le chronomètre de séance est actif. */
-  private formatClock(view: SpectatorView): string {
-    const s = view.state;
-    if (!s || s.phase !== 'RACE' || s.raceDeadline <= 0) return '';
-    const now = view.now();
-    if (s.sessionStartAt > now) return '';
-    const rem = Math.max(0, Math.ceil((s.raceDeadline - now) / 1000));
-    const mm = Math.floor(rem / 60);
-    const ss = String(rem % 60).padStart(2, '0');
-    return `${mm}:${ss}`;
   }
 
   /** Choisit le court conseil contextuel adapté à la caméra active. */
@@ -138,6 +105,7 @@ export class CameraControlsUI {
     if (view.mode === 'free') return 'ZQSD pour voler · ↑/↓ ou molette pour l’altitude · Ctrl pour ralentir · Glisser pour orienter';
     if (view.mode === 'pov') return `POV · Équipe ${view.followTeam === 'A' ? 'Cyan' : 'Rose'}`;
     if (view.mode === 'overview') return 'Circuit 3D · Vue d’ensemble';
+    if (view.mode === 'director') return 'Plans de bord de piste et ralentis des incidents';
     if (view.mode === 'travelling') return 'Caméra de bord de piste · alternance automatique';
     return `TPS · Équipe ${view.followTeam === 'A' ? 'Cyan' : 'Rose'}`;
   }

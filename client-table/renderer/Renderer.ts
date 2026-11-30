@@ -133,6 +133,7 @@ export class Renderer {
     }
     // Course : piste, objets, voitures, retours visuels, puis postes et tutoriel.
     if (state.track) track.draw(ctx, state.track, state.trackVersion, this.time, this.reducedMotion);
+    raceOverlays.drawAudienceSector(ctx, state);
     vehicles.drawTrails(ctx, state, this.time, now, this.reducedMotion);
     objects.drawPickups(ctx, state, this.time, this.reducedMotion);
     objects.drawGates(ctx, state, now, this.time, this.reducedMotion);

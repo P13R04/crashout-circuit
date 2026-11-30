@@ -12,6 +12,40 @@ import { themeLook } from '../themes/themes.js';
 import { armedPickup, RESPAWN_COUNTDOWN_MS } from '../../server/rules/armedPickup.js';
 import type { Ctx } from './rendererTypes.js';
 import type { Renderer } from './Renderer.js';
+import { AUDIENCE_SECTOR } from '../../server/protocol/audience.js';
+
+/** Signale le secteur commun du défi et le point de brouillage sur la table. */
+export function drawAudienceSector(ctx: Ctx, state: GameState): void {
+  if (!state.track || (state.phase !== 'RACE' && state.phase !== 'PAUSED')) return;
+  const effects = Object.values(state.cars).map(car => car.audience);
+  const challenge = effects.some(effect => effect?.challenges || effect?.challenge);
+  const blur = effects.some(effect => effect?.blurPending);
+  if (!challenge && !blur) return;
+  const { start, finish } = AUDIENCE_SECTOR;
+  if (challenge) drawAudienceLine(ctx, state.track.checkpoints[finish], 'Fin du défi');
+  const label = challenge && blur ? 'Défi et brouillage' : challenge ? 'Départ du défi' : 'Brouillage';
+  drawAudienceLine(ctx, state.track.checkpoints[start], label);
+}
+
+/** Trace un repère transversal utilisable par les deux voitures. */
+function drawAudienceLine(ctx: Ctx, checkpoint: { pos: Vec2; normal: Vec2 } | undefined, label: string): void {
+  if (!checkpoint) return;
+  const { pos, normal } = checkpoint;
+  ctx.save();
+  ctx.translate(pos.x, pos.y);
+  ctx.strokeStyle = '#ffce66';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([10, 5]);
+  ctx.beginPath();
+  ctx.moveTo(-normal.x * 75, -normal.y * 75);
+  ctx.lineTo(normal.x * 75, normal.y * 75);
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.font = '700 14px system-ui';
+  ctx.fillStyle = '#fff0bb';
+  ctx.fillText(label, 0, -12);
+  ctx.restore();
+}
 
 /** Affiche les feux rouges puis verts au-dessus des voitures réparées avant leur reprise. */
 export function drawRespawnLights(renderer: Renderer, ctx: Ctx,state: GameState,now:number): void {

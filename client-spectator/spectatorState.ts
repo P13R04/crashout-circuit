@@ -4,7 +4,7 @@ import type { Team } from '../server/types.js';
 
 import type { EmoteId, EmoteTarget } from '../server/protocol/emotes.js';
 
-export type CameraMode = 'plan' | 'free' | 'pov' | 'tps' | 'travelling' | 'overview';
+export type CameraMode = 'director' | 'plan' | 'free' | 'pov' | 'tps' | 'travelling' | 'overview';
 
 export interface SpectatorView {
   state: RaceViewState | null;

@@ -49,6 +49,13 @@ button.choice small { margin-inline-start: auto; color: var(--muted); text-align
 
 .pilot-viewport { display: grid; gap: .45rem; }
 .pilot-viewport canvas { display: block; width: 100%; height: clamp(160px, 58dvh, 620px); border-radius: 10px; background: #16212a; }
+.pilot-interference {
+  position: absolute; inset: 22% 18% 32%; pointer-events: none;
+  border-radius: 46% 52% 38% 55%;
+  background: repeating-linear-gradient(169deg, #092335f2 0 8px, #143a52dd 8px 11px, #0a2335ee 11px 16px);
+  backdrop-filter: blur(9px);
+}
+.pilot-interference[hidden] { display: none; }
 .pilot-viewport .view-controls { display: flex; flex-wrap: wrap; gap: .4rem; }
 .pilot-viewport .detail { margin: 0; }
 .pilot-viewport .detail:empty { display: none; }

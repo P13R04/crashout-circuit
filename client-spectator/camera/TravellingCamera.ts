@@ -10,7 +10,7 @@ const AIM_HEIGHT = 7;
 type RaceCars = Record<Team, CarPose & { speed: number }>;
 
 /** Choisit un point en amont du passage de la voiture, selon son cap et sa vitesse. */
-function upcomingIndex(track: TrackGeometry, car: RaceCars[Team]): number {
+function upcomingIndex(track: TrackGeometry, car: RaceCars[Team], lookAhead: boolean): number {
   const points = track.centerline;
   let index = 0, best = Infinity;
   for (const [i, point] of points.entries()) {
@@ -19,6 +19,7 @@ function upcomingIndex(track: TrackGeometry, car: RaceCars[Team]): number {
     best = distance;
     index = i;
   }
+  if (!lookAhead) return index;
   const next = points[(index + 1) % points.length];
   const dot = (next.x - points[index].x) * Math.cos(car.angle) + (next.y - points[index].y) * Math.sin(car.angle);
   const direction = dot < 0 ? -1 : 1;
@@ -32,8 +33,8 @@ function upcomingIndex(track: TrackGeometry, car: RaceCars[Team]): number {
 }
 
 /** Écarte les placements qui empiètent sur une autre portion de chaussée. */
-function roadsidePosition(track: TrackGeometry, car: RaceCars[Team]): Vec2 {
-  const index = upcomingIndex(track, car);
+export function roadsidePosition(track: TrackGeometry, car: RaceCars[Team], lookAhead = true): Vec2 {
+  const index = upcomingIndex(track, car, lookAhead);
   const middle = track.centerline[index];
   let best = middle, bestGap = -Infinity;
   for (const setback of [95, 155, 220]) {

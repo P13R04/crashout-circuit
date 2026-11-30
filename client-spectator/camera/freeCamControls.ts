@@ -7,6 +7,7 @@ import type { FlightDirection, FreeCamera } from './FreeCamera.js';
 
 export interface CameraControlHooks {
   onModeChange(mode: CameraMode, team?: Team): void;
+  onViewStep(direction: -1 | 1): void;
   viewport(): ViewportSize;
   poses(): Record<Team, CarPose>;
 }
@@ -16,7 +17,7 @@ const flightKeys = new Map<string, FlightDirection>([
   ['w', 'forward'], ['a', 'left'], ['arrowup', 'up'], ['arrowdown', 'down'],
   ['pageup', 'up'], ['pagedown', 'down'],
 ]);
-const modes = new Map<string, CameraMode>([['1', 'plan'], ['2', 'pov'], ['3', 'tps'], ['4', 'free']]);
+const modes = new Map<string, CameraMode>([['1', 'plan'], ['2', 'pov'], ['3', 'tps'], ['4', 'free'], ['5', 'director']]);
 
 /** Collecte les entrées locales et avance la caméra libre à chaque image. */
 export function attachCameraControls(canvas: HTMLCanvasElement, view: SpectatorView, map: SpectatorCamera,
@@ -99,7 +100,16 @@ export function attachCameraControls(canvas: HTMLCanvasElement, view: SpectatorV
       held.set(ev.code || key, direction);
       return;
     }
-    if (ev.ctrlKey || ev.repeat) return;
+    if (ev.ctrlKey) return;
+    if (key === 'arrowleft' || key === 'arrowright') {
+      ev.preventDefault();
+      if (!ev.repeat) {
+        held.clear();
+        hooks.onViewStep(key === 'arrowleft' ? -1 : 1);
+      }
+      return;
+    }
+    if (ev.repeat) return;
     const mode = modes.get(key);
     if (mode) {
       held.clear();

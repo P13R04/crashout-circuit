@@ -17,6 +17,7 @@ import { adminRequest } from './net/local/adminHttp.js';
 import { createLocalNetwork, isLoopback } from './net/local/localNetwork.js';
 import { HostAccess, socketRole } from './net/hostAccess.js';
 import { SpectatorStream } from './net/SpectatorStream.js';
+import { applyAudienceBonus } from './rules/gameplay/audienceEffects.js';
 import { config } from './config.js';
 import { startupLines } from './net/startupBanner.js';
 
@@ -135,12 +136,16 @@ const handleSpectatorRequest: RequestListener = (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/session') { sendSessionInfo(req, res); return; }
   if (url.pathname === '/api/spectator') {
-    spectators.connect(req, res, url.searchParams.get('room'));
+    spectators.connect(req, res, url.searchParams.get('room'), url.searchParams.get('voter'));
     return;
   }
 
   if (url.pathname === '/api/spectator/emotes') {
     void spectators.react(req, res, url.searchParams.get('room'), msg => gameServer.deliverEmote(msg));
+    return;
+  }
+  if (url.pathname === '/api/spectator/vote') {
+    void spectators.vote(req, res, url.searchParams.get('room'));
     return;
   }
   if (url.pathname === '/' && spectators.enabled && serveStatic(res, resolve(CLIENTS_ROOT, 'client-spectator/index.html'))) return;
@@ -218,11 +223,16 @@ function announcedAddresses(port: number) {
   };
 }
 const gameServer = new GameServer(wss, {
+  onFeedback: feedback => spectators.incident(feedback),
   developerTools: process.env.CRASHOUT_DEV_TOOLS === '1',
   soloTest: process.env.CRASHOUT_SOLO_TEST === '1',
 });
 gameServer.rules.setTangiblePlacementMode('touch');
-const spectators = new SpectatorStream(spectatorsOpenAtStartup, () => gameServer.getState(), () => gameServer.room);
+const spectators = new SpectatorStream(
+  spectatorsOpenAtStartup, () => gameServer.getState(), () => gameServer.room,
+  () => ({ anchors: gameServer.getState().mapDivider, strokes: gameServer.rules.strokes }),
+  bonus => applyAudienceBonus(gameServer.rules, bonus),
+);
 
 // Export for use by PhysicsLoop and other modules (added in later tasks)
 export { gameServer };

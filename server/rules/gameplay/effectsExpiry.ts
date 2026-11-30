@@ -10,6 +10,7 @@ import { TUTORIAL_PICKUP_RESPAWN_S } from '../../modes/Tutorial.js';
 import { wallContact } from '../../tangibles/tangibleGeometry.js';
 import { CAR_RADIUS, WALL_HALF_THICKNESS, PICKUP_RADIUS, TEAMS, clamp } from '../session/rulesBasics.js';
 import type { GameRules } from '../GameRules.js';
+import { crossAudienceCheckpoint } from './audienceEffects.js';
 
 /** Retire les effets terminés, fait réapparaître les bonus et actualise les besoins du tutoriel. */
 export function expire(rules: GameRules, now: number): void {
@@ -76,7 +77,7 @@ export function afterMove(rules: GameRules, team: Team, prev: Vec2, now: number)
       const hit = wallContact(prev, car.pos, w.pos, w.angle, w.lengthPx,
         w.widthPx ?? WALL_HALF_THICKNESS * 2, CAR_RADIUS + (w.tolerancePx ?? 0));
       if (hit) {
-        rules.damage(car, config.dmgWall, now);
+        rules.damage(car, config.dmgWall, now, 'wallHit');
         car.invulnUntil = now + config.invulnAfterHitS * 1000;
         car.pos = hit.point;
         reflect(rules, car, hit.normal.x, hit.normal.y);
@@ -121,8 +122,10 @@ export function afterMove(rules: GameRules, team: Team, prev: Vec2, now: number)
     const tan = { x: cp.normal.y, y: -cp.normal.x };
     const forward = (car.pos.x - prev.x) * tan.x + (car.pos.y - prev.y) * tan.y > 0;
     if (forward && segmentsIntersect(prev, car.pos, a, b)) {
-      if (car.checkpointIndex === 0) car.lap++;
-      car.checkpointIndex = (car.checkpointIndex + 1) % track.checkpoints.length;
+      const checkpoint = car.checkpointIndex;
+      if (checkpoint === 0) car.lap++;
+      car.checkpointIndex = (checkpoint + 1) % track.checkpoints.length;
+      crossAudienceCheckpoint(rules, car, checkpoint, now);
       rules.host.feedback('checkpoint', cp.pos.x, cp.pos.y, team);
     }
   }
