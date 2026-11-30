@@ -1,19 +1,10 @@
-/** Construit les arbres, la montgolfière et les collines à facettes du thème Rétro 64. */
+/** Répartit le décor 3D Rétro 64 : arbres, montgolfières, collines, personnages et arbitre du départ. */
 import { ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshLambertMaterial, SphereGeometry } from 'three';
 import type { BufferGeometry } from 'three';
 import type { Plot } from '../venue/layout.js';
 import type { Prop } from '../ambience/props.js';
-
-function flat(color: number): MeshLambertMaterial {
-  return new MeshLambertMaterial({ color, flatShading: true });
-}
-
-function put(root: Group, shape: BufferGeometry, material: MeshLambertMaterial, x: number, y: number, z: number): Mesh {
-  const mesh = new Mesh(shape, material);
-  mesh.position.set(x, y, z);
-  root.add(mesh);
-  return mesh;
-}
+import type { TrackGeometry } from '../../../server/types.js';
+import { castle, flat, grumpBlock, pipes, put, referee, sign } from './retroCharacters.js';
 
 /** Plante un bosquet de trois arbres boules de tailles différentes. */
 function grove(index: number): Prop {
@@ -45,8 +36,22 @@ function balloon(): Prop {
   return { root, animate: time => { floating.position.y = Math.sin(time / 1400) * 7; floating.rotation.y = time / 9000; } };
 }
 
+/** Alterne panneaux, créatures et paysages autour de la piste ; le grand espace reçoit le château. */
 export function retroProp(kind: Plot['kind'], index: number): Prop {
-  return kind === 'landmark' ? balloon() : grove(index);
+  if (kind === 'landmark') return castle();
+  const spot = index % 6;
+  if (spot === 1 || spot === 4) return sign(Math.floor(index / 3));
+  if (spot === 2) return pipes();
+  if (spot === 5) return grumpBlock();
+  return index % 12 === 3 ? balloon() : grove(index);
+}
+
+/** Place l’arbitre à côté de la ligne de départ ; sa fausse emprise négative l’empêche d’être masqué. */
+export function retroReferee(track: TrackGeometry): { plot: Plot; prop: Prop } {
+  const { pos, normal } = track.startLine;
+  const reach = Math.max(...track.widths) / 2 + 55;
+  const x = pos.x + normal.x * reach, y = pos.y + normal.y * reach;
+  return { plot: { x, y, angle: 0, radius: -9999, kind: 'small' }, prop: referee(x, y) };
 }
 
 /** Entoure le terrain de collines pointues et arrondies visibles à l’horizon. */

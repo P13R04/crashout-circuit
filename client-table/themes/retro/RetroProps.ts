@@ -1,9 +1,9 @@
 /**
- * Dessine les objets de paysage du thème Rétro 64 : arbres boules, étang, collines, stand et montgolfière.
+ * Dessine les objets de paysage du thème Rétro 64 : arbres boules, étang et montgolfière.
  * Liens : client-table/themes/neon/neon.ts.
  * Référencé par client-table/themes/retro/RetroVenue.ts.
  */
-import { plate, noise } from '../neon/neon.js';
+import { noise } from '../neon/neon.js';
 
 /** Désigne le contexte Canvas 2D partagé par les fonctions de dessin du module. */
 type Ctx = CanvasRenderingContext2D;
@@ -48,40 +48,6 @@ export function pond(c: Ctx): void {
   }
   for (const [x, y, r] of [[-74, 36, 12], [-60, 47, 8], [78, -30, 10]] as const) {
     blob(c, x, y, r, r * .8, '#6c6674'); blob(c, x - 2, y - 2, r * .6, r * .45, '#b8b2bd');
-  }
-}
-
-/** Empile des collines à facettes, éclairées d’un seul côté comme un décor peu détaillé. */
-export function hills(c: Ctx): void {
-  for (const [x, y, r] of [[-34, 18, 56], [40, 24, 44], [8, -30, 50]] as const) {
-    blob(c, x + 9, y + 12, r, r * .78, '#0f3d1d55');
-    for (let i = 0; i < 8; i++) {
-      c.fillStyle = ['#8a5230', '#a86a3a', '#c98f4c', '#e2b265', '#c98f4c', '#a86a3a', '#8a5230', '#73411f'][i];
-      c.beginPath(); c.moveTo(x - r * .12, y - r * .14);
-      for (const step of [i, i + 1]) c.lineTo(x + Math.cos(step * TAU / 8) * r, y + Math.sin(step * TAU / 8) * r * .82);
-      c.closePath(); c.fill();
-    }
-    blob(c, x - r * .12, y - r * .14, r * .38, r * .3, '#4cb83c');
-  }
-}
-
-/** Construit le grand stand coloré à toit rayé, avec ses pneus et sa banderole à damier. */
-export function paddock(c: Ctx): void {
-  plate(c, -112, -66, 232, 142, 12, '#d9a858', '#8a5a2e');
-  c.fillStyle = '#0f3d1d55'; c.fillRect(-82, -38, 178, 88);
-  plate(c, -92, -50, 178, 88, 6, '#fff1cf', '#7a3b22');
-  for (let i = 0; i < 10; i++) {
-    c.fillStyle = i % 2 ? '#fff8ea' : '#e8262b'; c.fillRect(-86 + i * 16.6, -44, 16.6, 38);
-    c.fillStyle = i % 2 ? '#d5d0c4' : '#a8141c'; c.fillRect(-86 + i * 16.6, -6, 16.6, 38);
-  }
-  c.fillStyle = '#ffd93b'; c.fillRect(-88, -9, 172, 7);
-  for (let col = 0; col < 18; col++) for (let row = 0; row < 2; row++) {
-    c.fillStyle = (col + row) % 2 ? '#1b1820' : '#fffdf2';
-    c.fillRect(-72 + col * 8, 48 + row * 8, 8, 8);
-  }
-  for (const x of [-98, 100]) for (let i = 0; i < 4; i++) {
-    blob(c, x, -36 + i * 24, 10, 10, '#1b1820');
-    blob(c, x, -36 + i * 24, 4, 4, i % 2 ? '#ffd93b' : '#2f7be8');
   }
 }
 

@@ -53,7 +53,7 @@ export class CarModel {
       this.body.add(axle);
     }
     this.buildVariants(carbon, alloy);
-    buildRetroKart(this.designs.retro, this.paint, carbon, alloy);
+    buildRetroKart(this.designs.retro, team, this.paint, carbon, alloy);
     this.setTheme('classic');
   }
 

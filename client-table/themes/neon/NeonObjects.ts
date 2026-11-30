@@ -7,6 +7,7 @@
 import type { GameState, Team, Vec2 } from '../../../server/types.js';
 import { boostFrame } from '../../../server/track/boostGeometry.js';
 import { themeLook, type ThemeId } from '../themes.js';
+import { paintItemBox } from '../retro/RetroItemBox.js';
 import { drawItemIcon } from '../../ui/HUD.js';
 import { TEAM_COLOR } from '../../view.js';
 import { glow, noise, NEON, plate } from './neon.js';
@@ -43,11 +44,15 @@ export class NeonObjects {
       if (available) glow(ctx, p.pos.x, p.pos.y, 34, color, .3, .7);
       ctx.translate(p.pos.x, p.pos.y - 3 + lift);
       const scale=available?.65+.35*birth+.1*Math.sin(birth*Math.PI):1;ctx.scale(scale,scale);
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; const x = Math.cos(a) * 16, y = Math.sin(a) * 16; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-      ctx.closePath(); ctx.fillStyle = themeLook(this.theme).button; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
-      if(available)drawItemIcon(ctx, p.kind, 0, 0, 9, color);
-      if (available) { ctx.fillStyle = NEON.white; ctx.fillRect(-3, -18, 6, 1); }
+      const retro = this.theme === 'retro';
+      if (retro && available) paintItemBox(ctx, time + p.id * 530, reduced);
+      else {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; const x = Math.cos(a) * 16, y = Math.sin(a) * 16; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        ctx.closePath(); ctx.fillStyle = themeLook(this.theme).button; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      if(available)drawItemIcon(ctx, p.kind, 0, 0, 9, retro ? '#1b1420' : color);
+      if (available && !retro) { ctx.fillStyle = NEON.white; ctx.fillRect(-3, -18, 6, 1); }
       ctx.restore();
     }
   }

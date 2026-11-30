@@ -1,15 +1,18 @@
 /**
- * Dessine le kart du thème Rétro 64 vu de dessus, son pilote casqué et son échappement de dessin animé.
- * Liens : server/types.ts, client-table/themes/neon/neon.ts.
+ * Dessine le kart du thème Rétro 64 vu de dessus, son pilote et son échappement de dessin animé.
+ * Liens : server/types.ts, client-table/themes/neon/neon.ts, client-table/themes/retro/RetroDrivers.ts.
  * Référencé par client-table/themes/neon/NeonVehicles.ts.
  */
 import type { Team } from '../../../server/types.js';
 import { plate } from '../neon/neon.js';
+import { paintDriver } from './RetroDrivers.js';
 
 /** Désigne le contexte Canvas 2D partagé par les fonctions de dessin du module. */
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 const INK = '#16131c';
+/** Grossit le dessin seul, pour reconnaître le pilote autour de la table ; les collisions ne changent pas. */
+const KART_SCALE = 1.35;
 
 /** Dessine un polygone plein à contour sombre, comme une facette de modèle peu détaillé. */
 function facet(c: Ctx, points: readonly (readonly [number, number])[], fill: string, outline = true): void {
@@ -59,34 +62,30 @@ function engine(c: Ctx, color: string): void {
   plate(c, -8.4, -4.6, 2.4, 9.2, 1, color, INK);
 }
 
-/** Installe le pilote à grosse tête : épaules, bras, volant et casque à bande blanche. */
-function driver(c: Ctx, color: string): void {
-  plate(c, -6, -4.2, 5, 8.4, 2.4, '#f4efe2', INK);
-  c.strokeStyle = '#f4efe2'; c.lineWidth = 1.8; c.lineCap = 'round';
-  for (const side of [-1, 1]) { c.beginPath(); c.moveTo(-2.5, side * 3.4); c.lineTo(3.6, side * 2.2); c.stroke(); }
-  c.strokeStyle = INK; c.lineWidth = 1.1; c.beginPath(); c.moveTo(4.4, -3); c.lineTo(4.4, 3); c.stroke();
-  for (const side of [-1, 1]) disc(c, 3.9, side * 2.2, 1.15, '#ffffff', true);
-  disc(c, -2.4, 0, 4.5, color, true);
-  c.fillStyle = '#ffffff'; c.fillRect(-6.4, -.9, 6.6, 1.8);
-  c.strokeStyle = '#1c2438'; c.lineWidth = 1.7; c.beginPath(); c.arc(-2.4, 0, 3.5, -.85, .85); c.stroke();
-  disc(c, -3.8, -2.2, 1.05, '#ffffffaa');
+/** Fixe un large aileron arrière à la couleur de l’équipe, lisible quel que soit le pilote. */
+function spoiler(c: Ctx, color: string): void {
+  plate(c, -13.8, -8.2, 3.6, 16.4, 1.4, color, INK);
+  c.fillStyle = '#ffffff66'; c.fillRect(-13.1, -7.2, .9, 14.4);
 }
 
 /** Repère l’équipe sur une pastille blanche du capot : un losange pour A, deux barres pour B. */
 function teamBadge(c: Ctx, team: Team): void {
-  disc(c, 8.6, 0, 2.7, '#fffdf2', true);
-  if (team === 'A') facet(c, [[8.6, -1.8], [10.4, 0], [8.6, 1.8], [6.8, 0]], INK, false);
-  else { c.fillStyle = INK; c.fillRect(7.3, -1.6, .9, 3.2); c.fillRect(9, -1.6, .9, 3.2); }
+  disc(c, 11, 0, 2.5, '#fffdf2', true);
+  if (team === 'A') facet(c, [[11, -1.7], [12.7, 0], [11, 1.7], [9.3, 0]], INK, false);
+  else { c.fillStyle = INK; c.fillRect(9.7, -1.5, .9, 3); c.fillRect(11.4, -1.5, .9, 3); }
 }
 
 /** Compose le kart complet dans l’enveloppe commune aux véhicules, nez vers les x positifs. */
 export function paintRetroKart(c: Ctx, team: Team, color: string): void {
   c.lineJoin = 'round';
+  c.save(); c.scale(KART_SCALE, KART_SCALE);
   wheels(c);
   chassis(c, color);
   engine(c, color);
-  driver(c, color);
+  spoiler(c, color);
   teamBadge(c, team);
+  paintDriver(c, team, color);
+  c.restore();
 }
 
 /** Dessine les flammes à trois couleurs et les étincelles du turbo. */
@@ -106,7 +105,7 @@ function turboFlame(c: Ctx, time: number): void {
 
 /** Lâche des bouffées rondes cernées derrière le kart, et des flammes pendant une accélération. */
 export function drawRetroExhaust(c: Ctx, speed: number, boosted: boolean, time: number, alpha: number): void {
-  c.save();
+  c.save(); c.scale(KART_SCALE, KART_SCALE);
   if (boosted) turboFlame(c, time);
   if (speed > .12) {
     for (let i = 0; i < 4; i++) {

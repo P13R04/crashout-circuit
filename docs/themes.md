@@ -35,14 +35,23 @@ Les soudures produisent des gerbes localisées, la poussière dérive dans le pl
 
 ## Rétro 64
 
-Un hommage aux jeux de karts en 3D de la fin des années 1990. Les dessins sont originaux et générés par le code : aucun personnage, logo, nom ou fichier d’un jeu existant n’est repris.
+Un hommage parodique aux jeux de karts en 3D de la fin des années 1990, au plus près de leur esprit. Tout est dessiné par le code : aucun nom, logo, image ou fichier d’un jeu existant n’est repris. Les personnages restent des **parodies volontairement reconnaissables** de ceux de Nintendo : cela convient à un prototype de cours, mais ils seraient à revoir avant une diffusion publique ou commerciale.
 
-- **Véhicules** : kart trapu à quatre pneus ballons (plus larges à l’arrière), moyeux jaunes, capot à facettes, moteur et double échappement chromés, pilote à grosse tête casqué. La caisse et le casque portent la couleur de l’équipe ; la pastille du capot garde un losange pour A et deux barres pour B. Des bouffées rondes sortent de l’échappement, des flammes et des étincelles accompagnent le turbo, et les pneus laissent deux traces.
+| Personnage | Rôle |
+| --- | --- |
+| Marius, plombier à moustache démesurée et casquette à clé à molette | pilote de l’équipe cyan |
+| Princesse Brioche, couronne surmontée d’une brioche | pilote de l’équipe rose |
+| Champignol, Glouton le dinosaure, le roi Bougon, Gros Bernard le gorille | panneaux, accueil et supporters |
+| Bloc grognon, plante vorace dans son tuyau, râleurs | habitants animés du décor |
+| Père Nimbus, tortue à lunettes sur son nuage | feu de départ près de la ligne (décoratif) |
+
+- **Véhicules** : kart à pneus ballons, moteur et double échappement chromés, large aileron à la couleur de l’équipe, pastille de capot avec un losange pour A et deux barres pour B. Le pilote est attaché à l’équipe. Bouffées, flammes, étincelles et traces de pneus accompagnent la conduite. Le dessin est **1,35 fois plus grand** pour reconnaître le pilote ; la collision (`CAR_RADIUS`) ne change pas, le kart peut donc paraître toucher un obstacle un peu avant l’effet.
+- **Bonus** : boîtes mystère arc-en-ciel. Sur la table, l’icône du bonus reste affichée au centre ; en 3D, le cœur est jaune pour le turbo et violet pour les autres.
 - **Circuit** : bitume gris à gros pixels avec ligne médiane discontinue, bas-côtés de terre, grands vibreurs rouges et blancs, grille de départ, damier à trois rangées et deux poteaux à fanion.
-- **Décor** : pelouse en damier fleurie, gradins en bois sous auvents bariolés, haies d’arbres boules, barrières de pneus, stand à toit rayé, étang, collines et montgolfière. Les fanions, les ronds dans l’eau et la montgolfière sont les seuls éléments animés. Sur l’accueil, un panneau bleu nuit garde le titre lisible.
-- **Vue 3D** : kart à facettes avec pilote, textures à pixels nets, vibreurs à plat, bosquets, montgolfières et collines à l’horizon.
+- **Décor** : pelouse en damier fleurie, gradins de supporters sous auvents bariolés, haies d’arbres boules, barrières de pneus, podium des deux pilotes, château à vitrail, tuyaux, étang et montgolfière. Les panneaux de la moitié haute sont retournés vers les joueurs de ce côté. Sur l’accueil, les six personnages entourent un panneau bleu nuit qui garde le titre lisible.
+- **Vue 3D** : karts et pilotes en volume, château, panneaux, bloc tombant, tuyaux, bosquets, montgolfières et collines à l’horizon. Les créatures plates restent tournées vers la caméra.
 
-Le code propre à ce thème est dans `client-table/themes/retro/` et `client-shared/race3d/retro/`. Les bonus, les tangibles, la physique et l’enveloppe des véhicules ne changent pas ; les murs et piliers gardent le dessin commun, avec la palette du thème.
+Les dessins partagés par la table et la 3D sont dans `client-shared/retroCast/` ; le reste est dans `client-table/themes/retro/` et `client-shared/race3d/retro/`. Les règles des bonus, les tangibles, la physique et les collisions ne changent pas ; les murs et piliers gardent le dessin commun, avec la palette du thème.
 
 Les six thèmes gardent **cyan pour A et rose pour B**, avec les mêmes icônes et emplacements. Les accents d’ambiance ne changent ni les règles des bonus, ni la géométrie, ni les dimensions LEGO des tangibles.
 
