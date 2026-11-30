@@ -9,15 +9,16 @@ Node.js ≥ 20 et Chrome / Edge sont recommandés.
 ```bash
 npm install
 npm run build
-npm start
+npm run start:local
 ```
 
-- **Table** : `http://localhost:3000/` sur l’ordinateur relié à la table, en plein écran.
-- **Magicien d’Oz** : `http://<ip-de-la-table>:3000/oz` sur un ordinateur, une tablette ou un téléphone du même Wi-Fi. Accès direct par cette adresse, sans code ni connexion supplémentaire. L’adresse exacte est affichée au démarrage. `localhost` désigne toujours l’ordinateur sur lequel le navigateur est ouvert.
+- **Table** sur `http://localhost:3001/`, depuis l’ordinateur relié à la table, en plein écran.
+- **Magicien d’Oz** sur `http://localhost:3001/oz` depuis l’ordinateur de la table. Depuis un appareil du même Wi-Fi, utilisez le lien Oz affiché dans le terminal au démarrage.
 - **Choix des appareils** : **COURSE** ouvre d’abord l’écran de préparation (phase `SETUP`). Chaque poste a sa fiche dans son coin : **Table**, **Téléphone** ou **Manette Wii** (pilotes seulement). Un poste sur **téléphone** affiche son propre QR code (`/play?room=…&seat=…`) et son état de connexion : le téléphone prend le poste dès le scan et affiche aussitôt une bande de direction tactile (le menu **Réglages → Direction** permet de passer du joystick au gyroscope ; en HTTP local, **Activer le gyroscope en HTTPS** reprend le même poste dans la connexion sécurisée, avec validation du certificat au premier accès). Un pilote sur **manette Wii** n’a pas de QR : la table, ouverte dans Chrome ou Edge, reprend la manette déjà autorisée (sinon bouton **Connecter la manette**), affiche son numéro (ordre de connexion, aussi allumé sur les LED de la manette) et sa batterie. Un pilote qui conduit hors de la table n’a plus ni direction ni pédale sur son poste de la table ; **CRÉER LE CIRCUIT** attend que tous les joueurs annoncés soient connectés. Un QR unique pour les spectateurs apparaît au centre quand ils sont ouverts : **Paramètres → Spectateurs → Ajouter des spectateurs** (QR, adresse et nombre de spectateurs connectés ; `CRASHOUT_SPECTATORS=1` les ouvre dès le lancement). Ouvrir les spectateurs protège aussi la table et Oz par le lien privé de l’hôte, repris dans le terminal ; seule la machine du serveur peut les ouvrir ou les fermer. Les choix sont conservés au retour à l’accueil.
 - **Téléphones sans QR** : ouvrir `/play` sur l’adresse de la séance, saisir le code affiché, puis choisir l’équipe et le rôle.
-- **Manette Wii (essai, #54)** : bouton **MANETTE WII** de l’accueil de la table, ou `http://localhost:3000/wiimote` (Chrome ou Edge de bureau, `localhost` ou HTTPS), pour piloter à la place du téléphone et lancer une partie solo sans variable d’environnement. Voir [la décision](docs/pilote-wiimote-decision.md) et [le protocole d’essai](docs/pilote-wiimote-protocole-essai.md).
-- Pour changer le port : `PORT=3100 npm start`.
+- **Manette Wii (essai, #54)** : bouton **MANETTE WII** de l’accueil de la table, ou `http://localhost:3001/wiimote` (Chrome ou Edge de bureau, `localhost` ou HTTPS), pour piloter à la place du téléphone et lancer une partie solo sans variable d’environnement. Voir [la décision](docs/pilote-wiimote-decision.md) et [le protocole d’essai](docs/pilote-wiimote-protocole-essai.md).
+
+`npm start` ouvre par défaut une session HTTP sur le port 3000. Utilisez `npm run start:local` pour disposer du lien HTTPS des capteurs sur le Wi-Fi.
 
 Le serveur doit rester ouvert pendant la séance. Les deux appareils doivent pouvoir communiquer sur le réseau local (un Wi-Fi invité qui isole les appareils ne convient pas). Ce prototype est prévu pour le réseau local de la séance ; il n’implémente pas de compte utilisateur.
 
@@ -55,10 +56,10 @@ git switch main
 git pull --ff-only origin main
 npm ci
 npm run build
-npm start
+npm run start:local
 ```
 
-Recharger ensuite la table sur `http://localhost:3000/`. `npm start` et `npm run dev:server` exécutent `dist/server/` : récupérer les sources sans reconstruire peut laisser fonctionner un ancien tutoriel. Ne pas définir `CRASHOUT_DEV_TOOLS` pendant la séance.
+Recharger ensuite la table sur `http://localhost:3001/`. Le serveur utilise les fichiers compilés dans `dist/`. Relancer `npm run build` après une mise à jour des sources. Ne pas définir `CRASHOUT_DEV_TOOLS` pendant la séance.
 
 Au lancement de **TUTORIEL**, les voitures attendent l’appui sur les quatre clés de réparation. Les contacts peuvent être successifs ; le quatrième poste identifié déclenche les trois secondes de feux communs. La réparation apprise plus tard demande, elle, de maintenir les deux clés de l’équipe ensemble.
 
