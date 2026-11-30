@@ -10,6 +10,12 @@ export const THEMES = [
 /** Nomme les six thèmes visuels proposés par le code. */
 export type ThemeId = typeof THEMES[number]['id'];
 
+/** Tire une ambiance différente de l’actuelle, pour que chaque tirage se voie ; `draw` est compris entre 0 inclus et 1 exclu. */
+export function otherThemeId(current: ThemeId, draw = Math.random()): ThemeId {
+  const others = THEMES.filter(theme => theme.id !== current);
+  return others[Math.min(others.length - 1, Math.floor(draw * others.length))].id;
+}
+
 export function isThemeId(value: unknown): value is ThemeId {
   return THEMES.some(theme => theme.id === value);
 }

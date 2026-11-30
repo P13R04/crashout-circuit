@@ -2,6 +2,8 @@
 
 La table propose six ambiances dans **Paramètres → Ambiance**. Les paramètres sont accessibles entre les deux pilotes, à gauche de la table. Ce menu reste accessible sur table tactile et sur ordinateur, dès l’accueil. Le choix s’applique immédiatement à toutes les phases et reste mémorisé dans le navigateur. Néon reste le choix par défaut pour un navigateur sans préférence enregistrée.
 
+Avant la création du circuit, l’écran **Où jouez-vous ?** propose aussi **THÈME ALÉATOIRE** : chaque appui affiche une autre ambiance parmi les six, pour toute la séance, sans l’enregistrer comme préférence du navigateur.
+
 ## Ferraille
 
 Une infrastructure industrielle récupérée, froide et sombre : acier, plaques assemblées, grilles, renforts et énergie cyan. Les photos du mur LEGO du chat « Options de fabrication tangibles » ont guidé les panneaux dépareillés, la chaîne et les petits accents électriques. La base physique et les règles ne sont pas modifiées.

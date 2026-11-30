@@ -1,5 +1,5 @@
 /**
- * Vérifie les touchers de l'écran de préparation : choix d'appareil sur les quatre fiches (dont les deux tournées vers le haut), départ conditionné, retour.
+ * Vérifie les touchers de l'écran de préparation : choix d'appareil sur les quatre fiches (dont les deux tournées vers le haut), départ conditionné, tirage d’un thème au hasard, retour.
  * Liens : client-table/setup/setupLayout.ts, client-table/gesture/contactDown.ts.
  * Lancé depuis les scripts npm de package.json.
  */
@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { GestureRecognizer } from '../../client-table/gesture/GestureRecognizer.js';
 import { createView } from '../../client-table/view.js';
 import { createInitialState } from '../../server/rules/GameRules.js';
-import { SEAT_CARDS, SETUP_BACK, SETUP_START, WIIMOTE_BUTTON, devicesFor, tileRect } from '../../client-table/setup/setupLayout.js';
+import { SEAT_CARDS, SETUP_BACK, SETUP_RANDOM_THEME, SETUP_START, WIIMOTE_BUTTON, devicesFor, tileRect } from '../../client-table/setup/setupLayout.js';
+import { THEMES, isThemeId, otherThemeId } from '../../server/protocol/theme.js';
 import { PANELS, steerArea } from '../../server/layout.js';
 import type { SeatId } from '../../server/types.js';
 
@@ -101,9 +102,22 @@ console.log('  ✓ le bouton Connecter de la manette Wii n’existe que tant qu�
 }
 console.log('  ✓ le poste d’un pilote distant est inerte sur la table, et se rouvre si l’appareil disparaît');
 
+for (const { id: current } of THEMES) {
+  const drawn = new Set(Array.from({ length: 100 }, (_, i) => otherThemeId(current, i / 100)));
+  assert.deepEqual([...drawn].sort(), THEMES.map(theme => theme.id).filter(id => id !== current).sort(), `${current} : tous les autres thèmes, jamais lui-même`);
+}
+for (let i = 0; i < 40; i++) {
+  sent.length = 0; tap(...middle(SETUP_RANDOM_THEME));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].type, 'SetTheme');
+  const { theme } = sent[0] as { theme?: unknown };
+  assert.ok(isThemeId(theme) && theme !== state.theme, 'le tirage change toujours d’ambiance');
+}
+console.log('  ✓ le bouton « thème aléatoire » demande toujours une autre ambiance, sans lancer la création');
+
 sent.length = 0; tap(...middle(SETUP_BACK));
 assert.deepEqual(sent, [{ type: 'Reset' }]);
-sent.length = 0; tap(960, 700);
+sent.length = 0; tap(960, 780);
 assert.equal(sent.length, 0, 'un toucher à côté des commandes ne fait rien');
 console.log('  ✓ retour à l’accueil, et aucun toucher parasite');
 process.exit(0);
