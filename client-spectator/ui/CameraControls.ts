@@ -106,7 +106,7 @@ export class CameraControlsUI {
     if (view.mode === 'pov') return `POV · Équipe ${view.followTeam === 'A' ? 'Cyan' : 'Rose'}`;
     if (view.mode === 'overview') return 'Circuit 3D · Vue d’ensemble';
     if (view.mode === 'director') return 'Plans de bord de piste et ralentis des incidents';
-    if (view.mode === 'travelling') return 'Caméra de bord de piste · alternance automatique';
+    if (view.mode === 'travelling') return 'Caméra de bord de piste · alternance et ralentis';
     return `TPS · Équipe ${view.followTeam === 'A' ? 'Cyan' : 'Rose'}`;
   }
 }

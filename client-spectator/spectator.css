@@ -120,10 +120,25 @@ button[data-cam-team="B"].active { background: #411933; border-color: var(--rose
   gap: 6px; padding: 8px; width: min(290px, calc(100vw - var(--camera-button-size) - 38px)); max-height: 75dvh; overflow: auto;
 }
 #camera-bar [data-cam-mode="director"], #btn-recenter, #cam-hint { grid-column: 1 / -1; }
+#replay-indicator {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--gold);
+  font-weight: 750;
+  white-space: nowrap;
+}
 #director-caption {
   grid-row: 2; grid-column: 1 / -1; justify-self: center; align-self: start;
   max-width: calc(100% - 108px); padding: 7px 12px; border-radius: 10px;
   background: var(--panel); color: var(--gold); text-align: center; font-weight: 700; font-size: clamp(16px, 1.6vw, 20px);
+}
+@media (max-width: 460px) {
+  #replay-indicator { position: static; grid-area: 2 / 1; align-self: start; justify-self: start; }
+  #replay-indicator:not([hidden]) + #director-caption { margin-top: 32px; }
 }
 .cam-btn, #btn-recenter { font-size: 16px; font-weight: 600; min-height: 44px; }
 .cam-btn[data-cam-team="A"] { border-color: #00e5ff55; }

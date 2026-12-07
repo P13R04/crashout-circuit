@@ -35,6 +35,7 @@ const free = new FreeCamera();
 const travelling = new TravellingCamera();
 const director = new IncidentDirector();
 const directorCaption = document.querySelector<HTMLElement>('#director-caption')!;
+const replayIndicator = document.querySelector<HTMLElement>('#replay-indicator')!;
 const plan = new SpectatorPlan();
 const raceScreen = new RaceScreen();
 let victory: { orbit: VictoryOrbit; since: number } | null = null;
@@ -67,7 +68,7 @@ const connection = new SpectatorConnection({
     controls.sync(view);
   },
   incident: incident => {
-    if (view.mode === 'director' && view.state) director.incident(incident, view.state);
+    if (usesIncidentReplay(view.mode) && view.state) director.incident(incident, view.state);
   },
   emote: receiveEmote,
   status: (connected, status) => {
@@ -102,7 +103,8 @@ function select(mode: CameraMode, team = view.followTeam): void {
   if (view.followTeam !== team || mode === 'pov') dock.setTarget(team);
   if (view.mode !== mode) {
     director.clearClips();
-    if (mode === 'travelling' || mode === 'director') travelling.reset(team);
+    showIncident(null);
+    if (usesIncidentReplay(mode)) travelling.reset(team);
   }
   view.mode = mode;
   view.followTeam = team;
@@ -129,7 +131,7 @@ function draw(nowPerf: number): void {
   audience.sync(view.state?.audiencePoll ?? null, view.state?.phase === 'PAUSED' ? view.state.pausedAt : now, view.connected);
   const message = raceMessage(view, now);
   raceScreen.sync(message);
-  if (message) showIncident(null);
+  if (message || !view.state?.track || view.sceneFailed) showIncident(null);
   if (!view.connected || document.hidden) {
     canvas.style.pointerEvents = 'none';
     return;
@@ -209,7 +211,7 @@ function renderRaceView(state: RaceViewState, poses: ReturnType<typeof currentPo
 function spectatorShot(mode: Exclude<CameraMode, 'plan'>, state: RaceViewState, poses: ReturnType<typeof currentPoses>,
   time: number, serverTime: number) {
   if (mode === 'free') return free.shot();
-  if (mode !== 'travelling' && mode !== 'director') return modes[mode];
+  if (!usesIncidentReplay(mode)) return modes[mode];
   const cars = { A: { ...poses.A, speed: state.cars.A.speed }, B: { ...poses.B, speed: state.cars.B.speed } };
   return travelling.shot(state.track!, cars, time, state.phase === 'RACE' && serverTime >= state.sessionStartAt, state.soloTest);
 }
@@ -217,14 +219,24 @@ function spectatorShot(mode: Exclude<CameraMode, 'plan'>, state: RaceViewState, 
 /** Affiche le direct ou un instantané historique dans la même scène 3D. */
 function drawRaceScene(mode: Exclude<CameraMode, 'plan'>, state: RaceViewState, poses: ReturnType<typeof currentPoses>,
   team: Team, now: number, time: number): boolean {
-  const incident = state.phase === 'RACE' && mode === 'director' ? director.view(state, poses, now, time) : null;
-  showIncident(incident ? incidentCaption(incident) : null);
-  if (!incident) return scene.draw(state, poses, spectatorShot(mode, state, poses, time, now), team, now, reduced.matches);
+  const incident = state.phase === 'RACE' && usesIncidentReplay(mode) ? director.view(state, poses, now, time) : null;
+  if (!incident) {
+    showIncident(null);
+    return scene.draw(state, poses, spectatorShot(mode, state, poses, time, now), team, now, reduced.matches);
+  }
   const replayState = theme ? { ...incident.state, theme } : incident.state;
-  return scene.draw(replayState, incident.poses, incident.shot, incident.incident.team, incident.now, reduced.matches);
+  const rendered = scene.draw(replayState, incident.poses, incident.shot, incident.incident.team, incident.now, reduced.matches);
+  showIncident(rendered ? incidentCaption(incident) : null, rendered && incident.angle > 0);
+  return rendered;
 }
 
-function showIncident(caption: string | null): void {
+/** Active les plans d'incident pour les deux modes automatiques de bord de piste. */
+function usesIncidentReplay(mode: CameraMode): mode is 'travelling' | 'director' {
+  return mode === 'travelling' || mode === 'director';
+}
+
+function showIncident(caption: string | null, replay = false): void {
   directorCaption.hidden = !caption;
+  replayIndicator.hidden = !replay;
   if (directorCaption.textContent !== (caption ?? '')) directorCaption.textContent = caption ?? '';
 }
