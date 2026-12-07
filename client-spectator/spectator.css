@@ -1,0 +1,254 @@
+:root {
+  color-scheme: dark;
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: #050a14;
+  --panel: #091322d8;
+  --border: #2c4560;
+  --ink: #e7f4f8;
+  --muted: #93afc0;
+  --cyan: #00e5ff;
+  --rose: #ff4081;
+  --gold: #ffce66;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+[hidden] { display: none !important; }
+
+#spectator-canvas, #spectator-webgl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+#shot-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--bg);
+  opacity: 0;
+}
+
+.hud-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.panel {
+  pointer-events: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px #0008;
+}
+
+/* Bandeau des tours */
+#top-bar {
+  grid-column: 1 / -1; justify-self: center; max-width: 100%;
+  padding: 10px 16px;
+}
+.scoreboard { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: clamp(12px, 2.2vw, 26px); }
+.team-card { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font-size: clamp(16px, 2vw, 22px); }
+.team-tag { font-weight: 750; }
+.team-card.cyan .team-tag { color: var(--cyan); }
+.team-card.rose .team-tag { color: var(--rose); }
+.team-card strong { font-variant-numeric: tabular-nums; font-weight: 650; }
+[data-spectator-view="grand-prix"] .team-card { font-size: clamp(20px, 2.4vw, 42px); }
+#theme-select {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  max-width: calc(100% - max(12px, env(safe-area-inset-right)) - max(12px, env(safe-area-inset-left)));
+  min-height: 44px;
+  font-size: 16px;
+}
+
+#race-screen {
+  position: fixed; inset: 0; z-index: 2; display: grid; place-items: center;
+  padding: 18px; text-align: center; pointer-events: none;
+  background: radial-gradient(ellipse at center, #050a14c9 0%, #050a1433 66%);
+}
+#race-screen[data-kind="wait"] { background: radial-gradient(ellipse at center, #15253c, var(--bg) 72%); }
+#race-screen[data-kind="map"] { align-items: start; padding-top: clamp(114px, 22vh, 210px); background: none; }
+#race-screen[data-kind="map"] .race-screen-content { background: #07101def; padding: 9px 18px; border-radius: 10px; }
+#race-screen[data-kind="map"] h1 { font-size: clamp(18px, 3vw, 28px); }
+#race-screen .race-screen-content { max-width: 100%; }
+#race-screen h1 { font-size: clamp(30px, 6vw, 84px); line-height: 1.03; font-weight: 800; text-shadow: 0 4px 24px #050a14; }
+#race-screen p { margin-top: 12px; font-size: clamp(16px, 2.3vw, 23px); }
+#race-screen[data-kind="countdown"] h1 { font-size: clamp(58px, 14vw, 156px); font-variant-numeric: tabular-nums; }
+#race-screen[data-kind="result"][data-team="A"] h1 { color: var(--cyan); }
+#race-screen[data-kind="result"][data-team="B"] h1 { color: var(--rose); }
+
+button, select {
+  font: inherit;
+  color: var(--ink);
+  background: #102033;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 11px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover, select:hover { border-color: var(--cyan); }
+button:disabled { opacity: .42; cursor: default; }
+button.active { background: #14374d; border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
+button[data-cam-team="B"].active { background: #411933; border-color: var(--rose); box-shadow: inset 0 0 0 1px var(--rose); }
+
+/* Commandes spectateur à gauche */
+.spectator-sidebar {
+  --camera-button-size: clamp(60px, 5vw, 80px);
+  position: fixed;
+  top: min(calc(50% - var(--camera-button-size) / 2), max(104px, calc(100dvh - 250px)));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+#camera-menu { position: relative; z-index: 1; flex: none; }
+#camera-menu summary {
+  display: grid; place-items: center; cursor: pointer; width: var(--camera-button-size); height: var(--camera-button-size);
+  list-style: none; font-size: clamp(30px, 3vw, 42px); line-height: 1;
+}
+#camera-menu summary::-webkit-details-marker { display: none; }
+#camera-menu[open] summary { border-color: var(--cyan); }
+#camera-bar {
+  position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px; padding: 8px; width: min(290px, calc(100vw - var(--camera-button-size) - 38px)); max-height: 75dvh; overflow: auto;
+}
+#camera-bar [data-cam-mode="director"], #btn-recenter, #cam-hint, #grand-prix-link { grid-column: 1 / -1; }
+#grand-prix-link { color: var(--ink); text-align: center; padding: 6px; }
+#grand-prix-link:hover { color: var(--cyan); }
+#replay-indicator {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--gold);
+  font-size: clamp(20px, 2.7vw, 36px);
+  line-height: 1.15;
+  font-weight: 750;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  #replay-indicator { position: static; grid-area: 2 / 1; align-self: start; justify-self: start; }
+}
+.cam-btn, #btn-recenter { font-size: 16px; font-weight: 600; min-height: 44px; }
+.cam-btn[data-cam-team="A"] { border-color: #00e5ff55; }
+.cam-btn[data-cam-team="B"] { border-color: #ff408155; }
+#cam-hint { font-size: 15px; color: var(--muted); padding: 0 6px; }
+
+/* Fenêtre du chat spectateur */
+#emote-dock {
+  --chat-width: 174px;
+  --chat-height: 188px;
+  width: min(var(--chat-width), calc(100vw - 16px));
+  height: var(--chat-height);
+  max-height: calc(100dvh - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  min-height: 0;
+  cursor: grab;
+}
+#emote-dock.enlarged { --chat-width: 348px; --chat-height: 376px; max-width: 90vw; max-height: 82dvh; }
+#emote-dock.floating { position: fixed; z-index: 2; }
+#emote-dock.dragging, #emote-dock.dragging .dock-head { cursor: grabbing; }
+#emote-dock.collapsed #emote-body { display: none; }
+#emote-dock.collapsed { width: auto; height: auto; }
+.dock-head {
+  display: flex; align-items: center; gap: 5px;
+  flex: none; cursor: grab; touch-action: none; user-select: none;
+}
+.dock-head strong { font-size: 13px; margin-right: auto; padding-right: 4px; }
+#emote-cooldown { font-size: 11px; color: var(--muted); }
+#emote-cooldown:empty, #emote-dock.collapsed #emote-cooldown { display: none; }
+#emote-toggle { padding: 2px 6px; font-size: 12px; }
+#emote-toggle span { display: inline-block; }
+#emote-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+#emote-enlarge { display: grid; place-items: center; padding: 0; width: 23px; height: 23px; flex: none; }
+#emote-enlarge span { width: 9px; height: 9px; border: 1px solid currentColor; }
+#emote-enlarge[aria-pressed="true"] { color: var(--cyan); }
+
+#emote-body {
+  display: flex; flex-direction: column; gap: 5px; flex: 1;
+  min-height: 0; overflow-y: auto; cursor: auto;
+}
+#emote-body > * { flex-shrink: 0; }
+#emote-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 50px;
+  min-height: 36px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 7px;
+  background: #040912a8;
+  border: 1px solid #1d3047;
+}
+#emote-feed:empty::before {
+  content: "Aucun événement pour le moment…";
+  color: var(--muted);
+  font-size: 14px;
+  margin: auto;
+}
+.feed-item { display: flex; flex: none; align-items: center; gap: 5px; font-size: 11px; animation: pop-in .18s ease-out; }
+#emote-dock.enlarged .feed-item { font-size: 14px; }
+.feed-emoji { font-size: 14px; line-height: 1; }
+.feed-item[data-team="A"] .feed-target { color: var(--cyan); }
+.feed-item[data-team="B"] .feed-target { color: var(--rose); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+#emote-targets { display: flex; gap: 4px; }
+.target-chip { flex: 1; font-size: 11px; padding: 4px 2px; font-weight: 600; min-height: 26px; }
+.target-chip[data-team="A"].active { background: #0c3b47; border-color: var(--cyan); color: #bdf8ff; }
+.target-chip[data-team="B"].active { background: #46172d; border-color: var(--rose); color: #ffd1e1; }
+
+#emote-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.emote-btn { font-size: 17px; padding: 2px 0; min-height: 30px; display: grid; place-items: center; }
+
+#audience-vote {
+  position: fixed;
+  top: max(68px, 30dvh);
+  right: max(12px, env(safe-area-inset-right));
+  width: min(220px, 46vw);
+  max-height: calc(100dvh - max(68px, 30dvh) - max(10px, env(safe-area-inset-bottom)) - 52px);
+  overflow-y: auto;
+  padding: 9px;
+  display: grid;
+  gap: 6px;
+  z-index: 1;
+}
+.audience-heading, #audience-options button { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+#audience-timer { color: var(--gold); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#audience-options { display: grid; gap: 4px; }
+#audience-options button { min-height: 34px; padding: 4px 7px; text-align: left; font-size: 13px; }
+.audience-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+#audience-result, #audience-error { color: var(--muted); font-size: 12px; }
+#audience-result:empty, #audience-error:empty { display: none; }
+
+#spectator-canvas { z-index: 1; }
+.hud-overlay { z-index: 3; }
+
+@media (max-width: 420px) {
+  .spectator-sidebar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 52px); }
+}
+
+@media (prefers-reduced-motion: reduce) { .feed-item { animation: none; } }
