@@ -92,7 +92,7 @@ export function attachCameraControls(canvas: HTMLCanvasElement, view: SpectatorV
   window.addEventListener('keydown', ev => {
     precise = ev.ctrlKey;
     if (ev.altKey || ev.metaKey || ev.target instanceof Element
-      && ev.target.closest('input, textarea, select, [contenteditable]')) return;
+      && ev.target.closest('input, textarea, select, [contenteditable], [role="log"]')) return;
     const key = ev.key.toLowerCase();
     const direction = flightKeys.get(key);
     if (view.mode === 'free' && direction) {

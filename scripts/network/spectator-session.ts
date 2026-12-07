@@ -81,8 +81,19 @@ try {
     if (name === 'viewer') viewer = data as string;
     if (name === 'emote') observed = data;
   });
-  const b = watch(events, signal);
+  const grandPrixEvents = new URL(events);
+  grandPrixEvents.searchParams.set('view', 'grand-prix');
+  let grandPrixViewer = '', grandPrixEmote = false;
+  const b = watch(grandPrixEvents, signal, (name, data) => {
+    if (name === 'viewer') grandPrixViewer = data as string;
+    if (name === 'emote') grandPrixEmote = true;
+  });
   assert.equal((await fetch(spectatorUrl)).status, 200);
+  const grandPrixPage = await fetch(new URL('/grand-prix', spectatorUrl));
+  assert.equal(grandPrixPage.status, 200);
+  const grandPrixHtml = await grandPrixPage.text();
+  assert.ok(grandPrixHtml.includes('data-spectator-view="grand-prix"'));
+  assert.doesNotMatch(grandPrixHtml, /id="(?:emote-dock|audience-vote|theme-select|camera-menu)"/);
   assert.equal((await fetch(new URL('/watch', host))).status, 404);
   assert.equal((await fetch(new URL('/api/admin', spectatorUrl))).status, 404);
   assert.equal((await fetch(new URL('/api/spectator?room=XXXXX', spectatorUrl))).status, 404);
@@ -95,8 +106,9 @@ try {
   const cookie = authorized.headers.get('set-cookie')!.split(';')[0];
   table = new WebSocket(new URL('/ws/table', host).href.replace('http:', 'ws:'), { headers: { Cookie: cookie } });
   await once(table, 'open', { signal });
-  assert.deepEqual((await Promise.all([frame(a, 'LOBBY'), frame(b, 'LOBBY')])).map(s => s.track), [null, null]);
-  await b.return(undefined);
+  const [interactiveFrame, grandPrixFrame] = await Promise.all([frame(a, 'LOBBY'), frame(b, 'LOBBY')]);
+  assert.deepEqual([interactiveFrame.track, grandPrixFrame.track], [null, null]);
+  assert.ok(!('audiencePoll' in grandPrixFrame));
   const extra = Array.from({ length: 9 }, () => watch(events, signal));
   try {
     await Promise.all(extra.map(feed => frame(feed, 'LOBBY')));
@@ -128,6 +140,12 @@ try {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
   assert.ok(viewer);
+  assert.ok(grandPrixViewer);
+  assert.equal((await post({ viewer: grandPrixViewer, emote: 'clap', target: 'A' })).status, 403);
+  assert.equal((await fetch(new URL('/api/spectator/vote?room=' + room, spectatorUrl), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ viewer: grandPrixViewer, bonus: 'boost' }), signal,
+  })).status, 403);
   assert.equal((await post({ viewer: 'absent', emote: 'clap', target: 'A-pilot' })).status, 403);
   assert.equal((await post({ viewer, emote: 'unknown', target: 'A-pilot' })).status, 400);
   assert.equal((await post({ viewer, emote: 'clap', target: 'B-pilot' })).status, 400);
@@ -138,7 +156,10 @@ try {
   while (!observed) assert.equal((await a.next()).done, false);
   assert.deepEqual(observed, pilotEmote);
   send(pilot, { type: 'StartSolo' });
-  const race = await frame(a, 'RACE');
+  const [race, grandPrixRace] = await Promise.all([frame(a, 'RACE'), frame(b, 'RACE')]);
+  assert.equal(grandPrixRace.theme, race.theme);
+  assert.equal(grandPrixEmote, false);
+  await b.return(undefined);
   assert.ok(race.track?.outerEdge.length);
   assert.equal(race.theme, 'classic');
   assert.equal(race.soloTest, true);

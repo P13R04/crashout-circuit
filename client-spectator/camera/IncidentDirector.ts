@@ -25,16 +25,6 @@ export type IncidentView = {
   angle: number;
 };
 
-const labels: Record<RaceIncident['kind'], string> = {
-  wall: 'Choc contre un mur', fall: 'Sortie de piste', electric: 'Choc électrique', stone: 'Impact du lance-pierre',
-};
-
-export function incidentCaption(view: IncidentView): string {
-  const team = view.incident.team === 'A' ? 'Cyan' : 'Rose';
-  const stage = view.angle ? `Ralenti ${view.angle}/${ANGLES}` : 'Direct';
-  return `${stage} · ${labels[view.incident.kind]} · ${team}`;
-}
-
 function clipFrame(frames: readonly Frame[], now: number): { state: RaceViewState; poses: Poses } {
   const nextIndex = frames.findIndex(frame => frame.t >= now);
   const after = nextIndex < 0 ? frames.at(-1)! : frames[nextIndex];
@@ -100,8 +90,8 @@ export class IncidentDirector {
   }
 
   /** Retourne le plan direct ou l'angle de ralenti courant, avec ses données historiques. */
-  view(state: RaceViewState, poses: Poses, now: number, time: number): IncidentView | null {
-    const delta = this.lastDraw === null || state.phase === 'PAUSED' ? 0 : Math.min(100, Math.max(0, time - this.lastDraw));
+  view(state: RaceViewState, poses: Poses, now: number, time: number, hold = false): IncidentView | null {
+    const delta = this.lastDraw === null || state.phase === 'PAUSED' || hold ? 0 : Math.min(100, Math.max(0, time - this.lastDraw));
     this.lastDraw = time;
     const active = this.clips.at(-1);
     if (active) active.elapsed += delta;

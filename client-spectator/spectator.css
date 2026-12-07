@@ -23,6 +23,15 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   touch-action: none;
 }
 
+#shot-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--bg);
+  opacity: 0;
+}
+
 .hud-overlay {
   position: fixed;
   inset: 0;
@@ -54,6 +63,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .team-card.cyan .team-tag { color: var(--cyan); }
 .team-card.rose .team-tag { color: var(--rose); }
 .team-card strong { font-variant-numeric: tabular-nums; font-weight: 650; }
+[data-spectator-view="grand-prix"] .team-card { font-size: clamp(20px, 2.4vw, 42px); }
 #theme-select {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
@@ -119,61 +129,74 @@ button[data-cam-team="B"].active { background: #411933; border-color: var(--rose
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px; padding: 8px; width: min(290px, calc(100vw - var(--camera-button-size) - 38px)); max-height: 75dvh; overflow: auto;
 }
-#camera-bar [data-cam-mode="director"], #btn-recenter, #cam-hint { grid-column: 1 / -1; }
+#camera-bar [data-cam-mode="director"], #btn-recenter, #cam-hint, #grand-prix-link { grid-column: 1 / -1; }
+#grand-prix-link { color: var(--ink); text-align: center; padding: 6px; }
+#grand-prix-link:hover { color: var(--cyan); }
 #replay-indicator {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 5px 11px;
+  border-radius: 8px;
   background: var(--panel);
   color: var(--gold);
+  font-size: clamp(20px, 2.7vw, 36px);
+  line-height: 1.15;
   font-weight: 750;
   white-space: nowrap;
 }
-#director-caption {
-  grid-row: 2; grid-column: 1 / -1; justify-self: center; align-self: start;
-  max-width: calc(100% - 108px); padding: 7px 12px; border-radius: 10px;
-  background: var(--panel); color: var(--gold); text-align: center; font-weight: 700; font-size: clamp(16px, 1.6vw, 20px);
-}
-@media (max-width: 460px) {
+@media (max-width: 560px) {
   #replay-indicator { position: static; grid-area: 2 / 1; align-self: start; justify-self: start; }
-  #replay-indicator:not([hidden]) + #director-caption { margin-top: 32px; }
 }
 .cam-btn, #btn-recenter { font-size: 16px; font-weight: 600; min-height: 44px; }
 .cam-btn[data-cam-team="A"] { border-color: #00e5ff55; }
 .cam-btn[data-cam-team="B"] { border-color: #ff408155; }
 #cam-hint { font-size: 15px; color: var(--muted); padding: 0 6px; }
 
-/* Chat compact sous le menu des caméras */
+/* Fenêtre du chat spectateur */
 #emote-dock {
-  width: min(174px, calc(100vw - 24px));
+  --chat-width: 174px;
+  --chat-height: 188px;
+  width: min(var(--chat-width), calc(100vw - 16px));
+  height: var(--chat-height);
+  max-height: calc(100dvh - 16px);
   display: flex;
   flex-direction: column;
   gap: 5px;
   padding: 6px;
   min-height: 0;
+  cursor: grab;
 }
+#emote-dock.enlarged { --chat-width: 348px; --chat-height: 376px; max-width: 90vw; max-height: 82dvh; }
+#emote-dock.floating { position: fixed; z-index: 2; }
+#emote-dock.dragging, #emote-dock.dragging .dock-head { cursor: grabbing; }
 #emote-dock.collapsed #emote-body { display: none; }
-#emote-dock.collapsed { width: auto; }
-.dock-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.dock-head strong { font-size: 13px; }
+#emote-dock.collapsed { width: auto; height: auto; }
+.dock-head {
+  display: flex; align-items: center; gap: 5px;
+  flex: none; cursor: grab; touch-action: none; user-select: none;
+}
+.dock-head strong { font-size: 13px; margin-right: auto; padding-right: 4px; }
 #emote-cooldown { font-size: 11px; color: var(--muted); }
 #emote-cooldown:empty, #emote-dock.collapsed #emote-cooldown { display: none; }
 #emote-toggle { padding: 2px 6px; font-size: 12px; }
 #emote-toggle span { display: inline-block; }
 #emote-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+#emote-enlarge { display: grid; place-items: center; padding: 0; width: 23px; height: 23px; flex: none; }
+#emote-enlarge span { width: 9px; height: 9px; border: 1px solid currentColor; }
+#emote-enlarge[aria-pressed="true"] { color: var(--cyan); }
 
 #emote-body {
-  display: flex; flex-direction: column; gap: 5px;
-  min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 5px; flex: 1;
+  min-height: 0; overflow-y: auto; cursor: auto;
 }
 #emote-body > * { flex-shrink: 0; }
 #emote-feed {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  height: 50px;
+  flex: 1 1 50px;
+  min-height: 36px;
   overflow-y: auto;
   padding: 4px;
   border-radius: 7px;
@@ -181,12 +204,13 @@ button[data-cam-team="B"].active { background: #411933; border-color: var(--rose
   border: 1px solid #1d3047;
 }
 #emote-feed:empty::before {
-  content: "Aucune émote pour le moment…";
+  content: "Aucun événement pour le moment…";
   color: var(--muted);
   font-size: 14px;
   margin: auto;
 }
-.feed-item { display: flex; align-items: center; gap: 5px; font-size: 11px; animation: pop-in .18s ease-out; }
+.feed-item { display: flex; flex: none; align-items: center; gap: 5px; font-size: 11px; animation: pop-in .18s ease-out; }
+#emote-dock.enlarged .feed-item { font-size: 14px; }
 .feed-emoji { font-size: 14px; line-height: 1; }
 .feed-item[data-team="A"] .feed-target { color: var(--cyan); }
 .feed-item[data-team="B"] .feed-target { color: var(--rose); }

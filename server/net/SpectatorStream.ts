@@ -15,7 +15,8 @@ const INCIDENTS = new Map<string, RaceIncident['kind']>([
   ['wallHit', 'wall'], ['fall', 'fall'], ['electricHit', 'electric'], ['stoneHit', 'stone'],
 ]);
 
-type Listener = { id: string; voter: string; res: ServerResponse; trackVersion: number; phase: GameState['phase'] | null };
+type Listener = { id: string; voter: string; interactive: boolean; res: ServerResponse;
+  trackVersion: number; phase: GameState['phase'] | null };
 
 export class SpectatorStream {
   private readonly listeners = new Set<Listener>();
@@ -48,7 +49,7 @@ export class SpectatorStream {
     this.listeners.clear();
   }
 
-  connect(req: IncomingMessage, res: ServerResponse, room: string | null, voter: string | null = null): void {
+  connect(req: IncomingMessage, res: ServerResponse, room: string | null, voter: string | null = null, interactive = true): void {
     if (!this.enabled || room !== this.room()) { res.writeHead(404).end(); return; }
     if (req.method !== 'GET') { res.writeHead(405, { Allow: 'GET' }).end(); return; }
     res.writeHead(200, {
@@ -59,7 +60,7 @@ export class SpectatorStream {
     res.write('retry: 1500\n\n');
     const id = randomUUID();
     const ballotId = voter && /^[a-f0-9]{32}$/.test(voter) ? voter : id;
-    const listener: Listener = { id, voter: ballotId, res, trackVersion: -1, phase: null };
+    const listener: Listener = { id, voter: ballotId, interactive, res, trackVersion: -1, phase: null };
     this.listeners.add(listener);
     res.write('event: viewer\ndata: ' + JSON.stringify(listener.id) + '\n\n');
     res.once('close', () => {
@@ -81,7 +82,7 @@ export class SpectatorStream {
     if (!this.enabled || room !== this.room()) { res.writeHead(404).end(); return; }
     if (!body || !isAudienceBonus(body.bonus)) { res.writeHead(400).end(); return; }
     const listener = [...this.listeners].find(candidate => candidate.id === body.viewer);
-    if (!listener) { res.writeHead(403).end(); return; }
+    if (!listener?.interactive) { res.writeHead(403).end(); return; }
     const poll = this.ballot.sync(this.state(), Date.now(), this.applyBonus);
     const accepted = poll && this.ballot.vote(listener.voter, poll, body.raceId, body.round, body.bonus);
     res.writeHead(accepted ? 204 : 409).end();
@@ -98,7 +99,7 @@ export class SpectatorStream {
     const body = await readJson(req) as { viewer?: unknown; emote?: unknown; target?: unknown } | null;
     if (!this.enabled || room !== this.room()) { res.writeHead(404).end(); return; }
     const sender = [...this.listeners].find(listener => listener.id === body?.viewer);
-    if (!sender || !body) { res.writeHead(403).end(); return; }
+    if (!sender?.interactive || !body) { res.writeHead(403).end(); return; }
     if (!isEmoteId(body.emote) || !isEmoteTarget(body.target)
       || (this.state().soloTest && body.target.startsWith('B'))) { res.writeHead(400).end(); return; }
     const msg = this.emotes.accept(sender.id, body, Date.now());
@@ -118,7 +119,8 @@ export class SpectatorStream {
 
   private broadcastEvent(name: 'emote' | 'incident', payload: EmoteMsg | RaceIncident): void {
     const event = 'event: ' + name + '\ndata: ' + JSON.stringify(payload) + '\n\n';
-    for (const { res } of this.listeners) {
+    for (const { res, interactive } of this.listeners) {
+      if (name === 'emote' && !interactive) continue;
       if (!res.writableNeedDrain && !res.destroyed) res.write(event);
     }
   }
@@ -128,7 +130,7 @@ export class SpectatorStream {
     const state = this.state(), t = Date.now();
     const audiencePoll = this.ballot.sync(state, t, this.applyBonus);
     if (!this.listeners.size) return;
-    let full = '', delta = '';
+    const packets = new Map<number, string>();
     for (const listener of joining ? [joining] : this.listeners) {
       const { res } = listener;
       if (res.writableNeedDrain || res.destroyed) continue;
@@ -137,14 +139,19 @@ export class SpectatorStream {
         if (state.phase === 'RESULT') res.write('event: result\ndata: ' + JSON.stringify({ winner: state.winner }) + '\n\n');
       }
       const complete = listener.trackVersion !== state.trackVersion;
-      const event = complete ? full ||= this.encode(t, state, true, audiencePoll) : delta ||= this.encode(t, state, false, audiencePoll);
+      const key = Number(complete) + 2 * Number(listener.interactive);
+      let event = packets.get(key);
+      if (!event) {
+        event = this.encode(t, state, complete, listener.interactive ? audiencePoll : undefined);
+        packets.set(key, event);
+      }
       res.write(event);
       listener.trackVersion = state.trackVersion;
       listener.phase = state.phase;
     }
   };
 
-  private encode(t: number, state: GameState, track: boolean, audiencePoll: AudiencePoll | null): string {
+  private encode(t: number, state: GameState, track: boolean, audiencePoll?: AudiencePoll | null): string {
     const view = spectatorState(state, track, state.phase === 'MAP' ? this.draft() : undefined);
     return 'event: race\ndata: ' + JSON.stringify({ t, state: { ...view, audiencePoll } }) + '\n\n';
   }

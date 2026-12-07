@@ -26,6 +26,11 @@ function row(label: string, value: string): string {
   return `   ${`${label}:`.padEnd(18)}${value}`;
 }
 
+/** Donne les deux liens publics sur le port spectateur. */
+export function spectatorLines(url: string): string[] {
+  return [row('Spectateur', url), row('Grand Prix', new URL('/grand-prix', url).href)];
+}
+
 /** Construit les lignes affichées une fois le serveur lancé. */
 export function startupLines(options: BannerOptions): string[] {
   const { port, protocol, baseUrls, room } = options;
@@ -35,7 +40,7 @@ export function startupLines(options: BannerOptions): string[] {
   if (options.adminUrl) lines.push(row('Administration', options.adminUrl));
   lines.push(row('Oz', options.hostUrl(shared, '/oz')));
   lines.push(row('Joueurs', `${shared}/play?room=${room}`));
-  if (options.spectatorUrl) lines.push(row('Spectateur', options.spectatorUrl));
+  if (options.spectatorUrl) lines.push(...spectatorLines(options.spectatorUrl));
   if (!baseUrls.length) lines.push(row('Réseau', 'aucune adresse trouvée : connectez la table à un réseau local'));
   if (options.soloTest) lines.push(row('Solo', 'scannez le QR sur la table.'));
   if (options.soloTest && options.developerTools) lines.push(row('Menu des essais', `${local}/test`));

@@ -47,6 +47,7 @@ assert.ok(banner.includes('HTTP : capteurs iOS indisponibles'));
 const several = startupLines({ ...base, baseUrls: ['http://192.168.1.20:3000', 'http://10.0.0.4:3000'], spectatorUrl: 'http://192.168.1.20:3002', secure: true }).join('\n');
 assert.ok(several.includes('http://192.168.1.20:3002'));
 assert.equal(several.match(/Spectateur:/g)?.length, 1);
+assert.match(several, /Grand Prix:\s+http:\/\/192\.168\.1\.20:3002\/grand-prix/);
 assert.equal(several.match(/Oz:/g)?.length, 1);
 assert.equal(several.match(/Joueurs:/g)?.length, 1);
 assert.ok(!several.includes('10.0.0.4'), 'les adresses secondaires ne répètent pas les liens de démarrage');

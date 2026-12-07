@@ -1,5 +1,5 @@
 /**
- * Barre de caméras, sélecteur d'ambiance et bandeau de score du client spectateur.
+ * Barre de caméras et sélecteur d'ambiance du client spectateur interactif.
  * Liens : server/types.ts, client-table/themes/themes.ts, client-spectator/spectatorState.ts.
  */
 import type { Team } from '../../server/types.js';
@@ -13,15 +13,13 @@ export interface CameraUiCallbacks {
   onThemeChange(theme: ThemeId | null): void;
 }
 
-/** Synchronise les boutons de caméra, le score des deux équipes et les aides visuelles. */
+/** Synchronise les boutons de caméra et les aides visuelles. */
 export class CameraControlsUI {
   private readonly menu = document.querySelector<HTMLDetailsElement>('#camera-menu')!;
   private readonly buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-cam-mode]')];
   private readonly recenter = document.getElementById('btn-recenter') as HTMLButtonElement;
   private readonly themeSelect = document.getElementById('theme-select') as HTMLSelectElement;
   private readonly hintEl = document.getElementById('cam-hint')!;
-  private readonly roseCard = document.getElementById('team-b-card')!;
-  private readonly laps = { A: document.getElementById('team-a-lap')!, B: document.getElementById('team-b-lap')! };
 
   constructor(private readonly callbacks: CameraUiCallbacks, initialTheme: ThemeId | null) {
     this.themeSelect.add(new Option('Ambiance de la course', ''));
@@ -34,6 +32,12 @@ export class CameraControlsUI {
     this.themeSelect.value = initialTheme ?? '';
     this.themeSelect.addEventListener('change', () => callbacks.onThemeChange(this.themeSelect.value ? this.themeSelect.value as ThemeId : null));
     this.recenter.addEventListener('click', () => callbacks.onResetFree());
+    const grandPrix = document.querySelector<HTMLAnchorElement>('#grand-prix-link')!;
+    if (location.pathname.startsWith('/client-spectator/')) grandPrix.href = './grand-prix.html';
+    const url = new URL(grandPrix.href);
+    const room = new URLSearchParams(location.search).get('room');
+    if (room) url.searchParams.set('room', room);
+    grandPrix.href = url.href;
 
     for (const btn of this.buttons) {
       btn.addEventListener('click', () => {
@@ -84,13 +88,6 @@ export class CameraControlsUI {
     const hint = this.hintText(view);
     if (this.hintEl.textContent !== hint) this.hintEl.textContent = hint;
 
-    const state = view.state;
-    this.roseCard.hidden = state?.soloTest === true;
-    for (const team of ['A', 'B'] as const) {
-      const lap = state?.track ? Math.min(state.params.lapsToWin, state.cars[team].lap + 1) : 0;
-      const label = lap && state ? `Tour ${lap}/${state.params.lapsToWin}` : 'Tour —';
-      if (this.laps[team].textContent !== label) this.laps[team].textContent = label;
-    }
   }
 
   /** Choisit le court conseil contextuel adapté à la caméra active. */

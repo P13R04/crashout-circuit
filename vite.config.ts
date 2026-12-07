@@ -18,6 +18,7 @@ export default defineConfig({
         oz: resolve(__dirname, 'client-oz/index.html'),
         test: resolve(__dirname, 'client-phone/test.html'),
         spectator: resolve(__dirname, 'client-spectator/index.html'),
+        grandPrix: resolve(__dirname, 'client-spectator/grand-prix.html'),
         phone: resolve(__dirname, 'client-phone/index.html'),
         wiimote: resolve(__dirname, 'client-wiimote/index.html'),
       },

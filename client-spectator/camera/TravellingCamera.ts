@@ -56,6 +56,9 @@ export class TravellingCamera {
   private elapsed = 0;
   private lastFrame: number | null = null;
 
+  /** Équipe cadrée par le dernier plan. */
+  get focusedTeam(): Team { return this.team; }
+
   /** Prépare un nouveau plan à partir de l'équipe choisie. */
   reset(team: Team = 'A'): void {
     this.position = null;

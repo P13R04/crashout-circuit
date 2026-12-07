@@ -19,7 +19,7 @@ import { HostAccess, socketRole } from './net/hostAccess.js';
 import { SpectatorStream } from './net/SpectatorStream.js';
 import { applyAudienceBonus } from './rules/gameplay/audienceEffects.js';
 import { config } from './config.js';
-import { startupLines } from './net/startupBanner.js';
+import { spectatorLines, startupLines } from './net/startupBanner.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -136,7 +136,7 @@ const handleSpectatorRequest: RequestListener = (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/session') { sendSessionInfo(req, res); return; }
   if (url.pathname === '/api/spectator') {
-    spectators.connect(req, res, url.searchParams.get('room'), url.searchParams.get('voter'));
+    spectators.connect(req, res, url.searchParams.get('room'), url.searchParams.get('voter'), url.searchParams.get('view') !== 'grand-prix');
     return;
   }
 
@@ -148,7 +148,8 @@ const handleSpectatorRequest: RequestListener = (req, res) => {
     void spectators.vote(req, res, url.searchParams.get('room'));
     return;
   }
-  if (url.pathname === '/' && spectators.enabled && serveStatic(res, resolve(CLIENTS_ROOT, 'client-spectator/index.html'))) return;
+  const page = url.pathname === '/' ? 'index.html' : /^\/grand-prix\/?$/.test(url.pathname) ? 'grand-prix.html' : null;
+  if (page && spectators.enabled && serveStatic(res, resolve(CLIENTS_ROOT, 'client-spectator', page))) return;
   if (url.pathname.startsWith('/assets/') && serveStatic(res, resolve(CLIENTS_ROOT, url.pathname.slice(1)), req.headers.range)) return;
   res.writeHead(404).end();
 };
@@ -254,7 +255,7 @@ function announceSpectators(enabled: boolean): void {
   console.log('   Spectateurs ouverts : liens privés pour la table et Oz sur le réseau.');
   const base = announcedAddresses(port).baseUrls[0] ?? `${protocol}://localhost:${port}`;
   const [spectatorUrl] = spectatorAddresses();
-  if (spectatorUrl) console.log(`   Spectateur: ${spectatorUrl}`);
+  if (spectatorUrl) console.log(spectatorLines(spectatorUrl).join('\n'));
   console.log(`   Table: ${hostAccess.url(base)}`);
   console.log(`   Oz:    ${hostAccess.url(base, '/oz')}`);
 }

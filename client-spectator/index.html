@@ -10,6 +10,7 @@
   <body>
     <canvas hidden id="spectator-canvas" aria-label="Vue spectateur Crashout Circuit"></canvas>
 
+    <div id="shot-fade" aria-hidden="true"></div>
     <section id="race-screen" data-kind="wait" role="status" aria-atomic="true">
       <div class="race-screen-content"><h1>Connexion…</h1><p hidden></p></div>
     </section>
@@ -37,24 +38,25 @@
             <button type="button" class="cam-btn" data-cam-mode="overview">Circuit 3D</button>
             <button type="button" id="btn-recenter" hidden>Recentrer la caméra</button>
             <span id="cam-hint" role="status"></span>
+            <a id="grand-prix-link" href="/grand-prix" target="_blank" rel="noopener">Ouvrir Grand Prix</a>
           </nav>
         </details>
 
-        <aside id="emote-dock" class="panel collapsed" aria-label="Chat émotes spectateur">
+        <aside id="emote-dock" class="panel collapsed" aria-label="Chat spectateur">
           <div class="dock-head">
-            <strong>Chat Émotes</strong>
+            <strong>Chat</strong>
             <span id="emote-cooldown"></span>
             <button type="button" id="emote-toggle" aria-expanded="false" aria-controls="emote-body" aria-label="Afficher ou réduire le chat"><span aria-hidden="true">▾</span></button>
+            <button type="button" id="emote-enlarge" aria-pressed="false" title="Agrandir le chat" aria-label="Agrandir le chat"><span aria-hidden="true"></span></button>
           </div>
           <div id="emote-body">
-            <div id="emote-feed" aria-live="polite"></div>
+            <div id="emote-feed" role="log" tabindex="0" aria-label="Réactions et événements de course"></div>
             <div id="emote-targets" role="group" aria-label="Voiture ciblée"></div>
             <div id="emote-grid" role="group" aria-label="Émotes disponibles"></div>
           </div>
         </aside>
       </div>
       <div id="replay-indicator" hidden><span aria-hidden="true">&#9654;&#65038;</span> Replay</div>
-      <output id="director-caption" role="status" hidden></output>
       <aside id="audience-vote" class="panel" aria-labelledby="audience-title" hidden>
         <div class="audience-heading">
           <strong id="audience-title">Vote du public</strong>
